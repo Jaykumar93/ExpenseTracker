@@ -4,6 +4,7 @@ import android.content.Context
 import android.provider.Telephony
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -17,16 +18,24 @@ import javax.inject.Singleton
 class InboxScanner @Inject constructor(
     @ApplicationContext private val context: Context,
     private val orchestrator: CaptureOrchestrator,
+    private val settings: com.tide.domain.repo.SettingsRepository,
 ) {
     /** Returns how many new or paired payments were found. Old payments are saved quietly, with no pop-up. */
     suspend fun scan(sinceMillis: Long = System.currentTimeMillis() - THIRTY_DAYS_MS): Int = withContext(Dispatchers.IO) {
         if (!Permissions.smsGranted(context)) return@withContext 0
+        // Tracking starts at midnight on the first day the app scanned. Older messages are never imported.
+        var trackFrom = settings.settings.first().trackFromMillis
+        if (trackFrom == 0L) {
+            trackFrom = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            settings.update { it.copy(trackFromMillis = trackFrom) }
+        }
+        val since = maxOf(sinceMillis, trackFrom)
         val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE)
         val found = ArrayList<Row>()
         try {
             context.contentResolver.query(
                 Telephony.Sms.Inbox.CONTENT_URI, projection, "${Telephony.Sms.DATE} >= ?",
-                arrayOf(sinceMillis.toString()), "${Telephony.Sms.DATE} ASC",
+                arrayOf(since.toString()), "${Telephony.Sms.DATE} ASC",
             )?.use { c ->
                 val idCol = c.getColumnIndexOrThrow(Telephony.Sms._ID)
                 val addrCol = c.getColumnIndexOrThrow(Telephony.Sms.ADDRESS)

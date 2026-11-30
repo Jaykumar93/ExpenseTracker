@@ -34,6 +34,10 @@ fun TxnEntity.toDomain(): Txn = Txn(
     hasSms = hasSms,
     hasNotification = hasNotification,
     originalText = originalText,
+    sharePaise = sharePaise,
+    owedSettled = owedSettled,
+    spreadStartMillis = spreadStart,
+    spreadDays = spreadDays,
 )
 
 fun TxnEntity.toKey(): TxnKey = TxnKey(

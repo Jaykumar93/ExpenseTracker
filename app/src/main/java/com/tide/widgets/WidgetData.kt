@@ -1,5 +1,6 @@
 package com.tide.widgets
 
+import com.tide.domain.model.countedIn
 import android.content.Context
 import com.tide.domain.model.Direction
 import com.tide.domain.money.BudgetCalculator
@@ -80,10 +81,12 @@ internal object WidgetData {
         val today = LocalDate.now(zone)
         val dayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()
         val monthStart = today.withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val dayEnd = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val monthEnd = today.withDayOfMonth(1).plusMonths(1).atStartOfDay(zone).toInstant().toEpochMilli()
 
         val spentToday = txns
-            .filter { it.direction == Direction.DEBIT && it.occurredAt >= dayStart && !it.excludeFromAllowance }
-            .sumOf { it.amountPaise }
+            .filter { it.direction == Direction.DEBIT && !it.excludeFromAllowance }
+            .sumOf { it.countedIn(dayStart, dayEnd) }
 
         val day = PaceCalculator.day(
             spentTodayPaise = spentToday,
@@ -98,8 +101,8 @@ internal object WidgetData {
             .filter { it.limitPaise > 0 }
             .map { c ->
                 val spent = txns
-                    .filter { it.direction == Direction.DEBIT && it.occurredAt >= monthStart && it.category == c.name }
-                    .sumOf { it.amountPaise }
+                    .filter { it.direction == Direction.DEBIT && it.category == c.name }
+                    .sumOf { it.countedIn(monthStart, monthEnd) }
                 val state = BudgetCalculator.category(spent, c.limitPaise, c.warnPercent)
                 CategoryBar(c.name, spent, c.limitPaise, over = state == CategoryState.OVER)
             }

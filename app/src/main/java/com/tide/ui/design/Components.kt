@@ -311,6 +311,7 @@ fun TxnRow(txn: Txn, onClick: () -> Unit, modifier: Modifier = Modifier, onConfi
         TxnStatus.GUESS -> "Guess: $cat · ${formatTime(txn.occurredAt)}"
         TxnStatus.NONE -> "Needs a category · ${formatTime(txn.occurredAt)}"
     }
+    val shareNote = if (txn.sharePaise != null) " · Your share of ${Money.format(txn.amountPaise)}" else ""
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(TileShape).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp),
@@ -320,10 +321,10 @@ fun TxnRow(txn: Txn, onClick: () -> Unit, modifier: Modifier = Modifier, onConfi
             CategoryIcon(cat)
             Column(Modifier.weight(1f)) {
                 Text(txn.merchant, style = TideText.bodyStrong, color = c.ink)
-                Text(meta, style = TideText.meta, color = c.ink3)
+                Text(meta + shareNote, style = TideText.meta, color = c.ink3)
             }
             Text(
-                (if (txn.direction == com.tide.domain.model.Direction.CREDIT) "+" else "") + Money.format(txn.amountPaise),
+                (if (txn.direction == com.tide.domain.model.Direction.CREDIT) "+" else "") + Money.format(txn.myPaise),
                 style = TideText.label, color = if (txn.direction == com.tide.domain.model.Direction.CREDIT) c.accent else c.ink,
             )
         }

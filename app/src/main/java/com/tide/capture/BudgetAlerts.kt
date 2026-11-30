@@ -35,7 +35,7 @@ class BudgetAlerts @Inject constructor(
         val to = CaptureLabels.nextMonthStart(nowMillis)
         if (txn.occurredAt < from || txn.occurredAt >= to) return
         val spent = db.txns().categorySpent(category, from, to)
-        val before = spent - txn.amountPaise
+        val before = spent - (txn.sharePaise ?: txn.amountPaise)
         val warnAt = info.limitPaise * info.warnPercent / 100
 
         when {

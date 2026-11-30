@@ -144,3 +144,41 @@ Status values: **Decided**, **Pending** (needs a test or input), **Superseded**.
 - The code lives in a **private** repository on the user's personal GitHub account (jaykumar) so it can be cloned on the personal laptop.
 - The work laptop's git identity (a company name and email) must not be used for it. The repo gets a local-only identity: the GitHub username with GitHub's no-reply email, so no work or personal email is published.
 - Never commit: `local.properties`, signing keys, real bank messages, build output (all in `.gitignore`).
+
+## D-26 Quick add: one card, several triggers, no OEM gesture hooks
+Date 2026-11-30. The user wanted a gesture or key to enter an expense by hand from anywhere on the phone, mapped to whatever the phone offers.
+- Phone-maker gestures (Moto chop and twist, Samsung and Pixel features) are closed lists; an app cannot read them or register into them. So Tide cannot build a menu of "every gesture your phone has".
+- Instead: one shared card (`QuickAddCard`) opened by triggers Tide owns: Quick Settings tile, floating button, shake. Settings, Phone gestures and shortcuts shows brand-specific steps (Motorola, Samsung, Pixel, other) and a button to the right system settings.
+- `QuickAddActivity` is also a launcher entry named "Tide quick add", so any gesture or key that can open an app (Pixel Quick Tap, Samsung side key) can pick it.
+- The floating button and shake run in one foreground service (`QuickTriggerService`, type specialUse) with a minimal notification. Shake fires only when the phone is awake and unlocked. The service restarts after boot or an app update.
+- Quick add saves a cash expense with the category as its label. No note field, so the overlay never needs focus or the keyboard.
+- Not built: back-tap detection and an accessibility-service key hook (sensitive permission, unreliable).
+
+## D-27 Auto backup to the user's Google account, optional Google sign-in (changes D-18)
+Date 2026-12-01.
+- Android Auto Backup is on (`allowBackup`, with `data_extraction_rules.xml` and `backup_rules.xml`). It copies only `tide.db`, `tide.db-wal` and the settings DataStore file to the user's own Google Drive backup, and restores them on a new phone with the same Google account. No server, no extra setup. Needs Google backup switched on in the phone settings.
+- Google sign-in (Credential Manager) is optional and only shows the name and email in the app. Nothing is locked behind it and nothing is verified by a server. Skip always works.
+- The Web client ID lives in `local.properties` as `googleWebClientId` (git-ignored) and reaches the app as `BuildConfig.GOOGLE_WEB_CLIENT_ID`. Without it the button says sign-in is not set up. An Android OAuth client is needed for each signing key's SHA-1 (debug key and the future release key).
+- Imports never go earlier than `trackFromMillis`, set to midnight on the first day the app scans. Clearing app data restarts tracking from that day.
+
+## D-28 Splitting a payment with others
+Date 2026-12-01.
+- A payment keeps its full amount (so it matches the bank SMS and dedupe is unaffected). `sharePaise` (nullable) is the user's part; `owedSettled` marks the others as paid back.
+- `Txn.myPaise` (share, else full amount) is what budgets, Insights, widgets, the daily allowance and category alerts count. `Txn.owedPaise` feeds the "Owed to you" total on Home.
+- Equal split by number of people (rounds down, so the owed part is never short), or a typed share on the payment screen. No names or per-person settling; that stays out of scope.
+- Database version 2, with a migration that adds the two columns.
+
+## D-29 Local email account, with Google connectable only on the same email
+Date 2026-12-01. There is no server, so an email account can only live on the phone.
+- One account per phone, kept in the DataStore settings: name, email, a PBKDF2 salt and hash (never the password), whether Google is connected, and whether a session is active.
+- Google sign-in and email sign-in share one identity. Connecting Google needs the Google email to match the account email. On a fresh phone, Continue with Google creates a Google-only account.
+- Sign out ends the session and keeps the account. Delete account and "Forgot password?" remove the account and profile and keep payments. There is no emailed reset.
+- The account identifies the user inside the app; it does not protect payment data. App lock remains the protection. The hash is part of the Auto Backup (D-27).
+- Profile fields (birth date, mobile, city, monthly income) are optional and stay on the phone.
+
+## D-30 Spreading a payment across days
+Date 2026-12-01. A payment can cover several days (a monthly bill, a big grocery run).
+- `spreadStart` and `spreadDays` on each payment; choices are Just this day, This month, Next 7, 15 and 30 days. Database version 3.
+- `Txn.countedIn(from, to)` gives the part of your share that falls in a period. Leftover paise go to the earliest days so the parts always add up. The daily gauge, week strip, widgets, Budgets and the monthly total use it.
+- Insights charts and the heatmap, and the budget-limit notifications (a SQL sum), still count the payment on the day it was paid.
+

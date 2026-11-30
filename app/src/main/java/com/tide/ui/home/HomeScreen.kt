@@ -101,7 +101,7 @@ fun HomeScreen(
 
         item {
             HomeHeader(
-                greeting = if (state.empty) "Welcome" else Periods.greeting(state.now),
+                greeting = (if (state.empty) "Welcome" else Periods.greeting(state.now)) + (if (state.userName.isNotBlank()) ", ${state.userName}" else ""),
                 dateLine = Periods.dateLine(state.now),
                 hasToTag = state.tagCount > 0,
                 onSettings = onOpenSettings,
@@ -193,6 +193,19 @@ fun HomeScreen(
                             Text("Nothing waiting for a category", style = TideText.meta, color = c.ink2)
                         }
                     }
+                }
+            }
+        }
+
+        if (state.owedPaise > 0) {
+            item {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Owed to you", style = TideText.bodyStrong, color = c.ink)
+                    Text(Money.format(state.owedPaise), style = TideText.label, color = c.accent)
                 }
             }
         }

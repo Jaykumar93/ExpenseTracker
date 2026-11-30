@@ -5,11 +5,10 @@ import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import com.tide.IntentActions
 import com.tide.R
-import com.tide.ui.MainActivity
+import com.tide.ui.QuickAddActivity
 
-/** Quick Settings tile: one swipe from any app opens the Add expense sheet. */
+/** Quick Settings tile: one swipe from any app opens the quick-add card over it. */
 class AddExpenseTileService : TileService() {
 
     override fun onStartListening() {
@@ -23,9 +22,8 @@ class AddExpenseTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        val intent = Intent(this, MainActivity::class.java).apply {
-            action = IntentActions.ADD_EXPENSE
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val intent = Intent(this, QuickAddActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
         }
         if (Build.VERSION.SDK_INT >= 34) {
             // Android 14 and later: the Intent overload is deprecated and a PendingIntent is required.

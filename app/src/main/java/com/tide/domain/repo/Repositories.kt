@@ -27,6 +27,10 @@ interface TransactionRepository {
     suspend fun setCategory(id: Long, category: String, taggedBy: TaggedBy = TaggedBy.USER)
     suspend fun update(id: Long, merchant: String, category: String?, note: String, excludeFromAllowance: Boolean)
     suspend fun delete(id: Long)
+    /** Split a payment: [sharePaise] is your part (null clears the split); [settled] means friends paid you back. */
+    suspend fun setSplit(id: Long, sharePaise: Long?, settled: Boolean)
+    /** Spread a payment over [days] days starting at [startMillis]. 1 day or fewer clears the spread. */
+    suspend fun setSpread(id: Long, startMillis: Long, days: Int)
     /** Undo an auto-saved capture: puts it back to needing a tag (status GUESS or NONE). */
     suspend fun undoAutoSave(id: Long)
 

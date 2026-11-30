@@ -19,6 +19,16 @@ Update this block whenever you build.
 - Unit tests: 108 run, 0 failed (parsers 36, deduper 15, merchant normalizer 13, money maths 13, category suggester 10, export 9, habit miner 7, capture labels 5).
 - Not verified: instrumented tests (none written yet), anything on a device or emulator.
 - First-run fixes needed: raise `compileSdk` to 37.1, and two test helpers passed `Int` where `Long` was expected (`CategorySuggesterTest`, `HabitMinerTest`). No production code needed changes.
+- Last full build: **2026-11-30, passed.** `:app:assembleDebug :app:testDebugUnitTest` succeeded; 108 of 108 unit tests pass; APK is 18.7 MB.
+- Fixed on the way: two test files passed an `Int` where `Long` was expected (`CategorySuggesterTest.kt` line 62, `HabitMinerTest.kt` line 19).
+- **First device run, 2026-11-30:** Motorola Edge 50 Neo, Android 16 (not the Samsung assumed elsewhere). Installed over adb, no crash.
+  - Pass: permissions granted via adb (SMS, notifications, overlay, listener) show On in Settings; Test capture shows the card with the right data; the card is a real system overlay and stayed over the launcher after Home; 20 s timeout leaves it in Needs a quick tag; "Is this Food?" confirm saves with a toast.
+  - Not yet tested: overlay triggered from the background by a real SMS (D-05), notification fallback, real bank SMS, dedupe with real messages, widgets, tile, app lock, export.
+  - **Quick add (D-26), device test 2026-11-30:** build passes, 108 unit tests pass. Verified on the phone: the Quick add section in Settings, the foreground service starts, the floating button shows over the launcher, tapping it opens the card over another app, saving ₹10 shows "Saved ₹10 to Food", `QuickAddActivity` opens over the launcher, the shake sensor is registered. **Not verified:** a real physical shake and its strength levels, the Quick Settings tile (could not add it over adb), restart persistence, Moto-specific gesture options. The button overlaps the card title on the left edge (cosmetic).
+  - After the inbox rescan the app imported 88 more payments from the real SMS inbox (Needs tagging 92). Check these for duplicates and wrong merchants; this is the first real-message run.
+  - **2026-12-01 round:** added a single Quick add settings screen (floating button, shake, double tap on the back), a firmer vibration when the card opens, an optional note on the quick-add card, a better settings icon, auto backup, optional Google sign-in (needs `googleWebClientId` in `local.properties`) and payment splitting (D-27, D-28). Build passes, 113 unit tests pass. Fixed a launch crash: the back-tap detector needed `HIGH_SAMPLING_RATE_SENSORS`. Not yet verified on the phone: the sign-in screen and a real Google sign-in, using the split controls, the vibration strength, back-tap tuning, the Quick Settings tile, restart persistence, and that auto backup actually runs.
+  - **2026-12-01 later:** login and profile (email and password, Google, connect Google on the same email, sign out, delete account), splitting a payment, spreading a payment across days, release APK (signed with the debug key so Google sign-in keeps working; versionName 0.2.0). Build passes, 138 unit tests pass. Not yet seen on the phone: the new login, profile and spread screens. See D-29 and D-30.
+  - Minor: Home month card says "0 days to go" on the last day of the month.
 
 ## What is in the repo
 ```
@@ -90,3 +100,4 @@ Open the repo folder in Claude Code and say: "Read CLAUDE.md and docs/HANDOFF.md
 
 ## Latest build log
 - 2026-11-30: BUILD SUCCESSFUL for `assembleDebug` and `testDebugUnitTest` (108 tests passed). Add a line here after each build on the new laptop.
+2026-11-30 (personal laptop, 8 GB RAM, C: full): JDK 21 (Microsoft OpenJDK) in E:\toolchain, SDK in E:\android-sdk, GRADLE_USER_HOME=E:\gradle-home. `local.properties` used forward slashes: `sdk.dir=E:/android-sdk`. Low RAM needed a user-level `gradle.properties` (not in the repo): `-Xmx1800m`, `kotlin.compiler.execution.strategy=in-process`, parallel off. Result: BUILD SUCCESSFUL, 108 tests, 0 failures.

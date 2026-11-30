@@ -1,5 +1,6 @@
 package com.tide.ui.home
 
+import com.tide.domain.model.countedIn
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tide.capture.CaptureActions
@@ -49,6 +50,10 @@ data class HomeUiState(
     val todayTxns: List<Txn> = emptyList(),
     val unreadable: List<UnreadableMessage> = emptyList(),
     val habitLine: String? = null,
+    /** Total still owed to you from payments you split. */
+    val owedPaise: Long = 0,
+    /** First name for the greeting. Empty when not signed in. */
+    val userName: String = "",
 )
 
 private data class RawData(
@@ -105,7 +110,7 @@ class HomeViewModel @Inject constructor(
         fun spentOn(date: LocalDate): Long {
             val from = Periods.startOf(date)
             val to = Periods.startOf(date.plusDays(1))
-            return data.txns.filter { it.occurredAt in from until to && countsAgainstDay(it) }.sumOf { it.amountPaise }
+            return data.txns.filter { countsAgainstDay(it) }.sumOf { it.countedIn(from, to) }
         }
 
         val spentToday = spentOn(today)
@@ -119,7 +124,8 @@ class HomeViewModel @Inject constructor(
         } + DayBar("Today", (spentToday.toFloat() / budget).coerceIn(0f, 1f), true, spentToday)
 
         val monthStart = Periods.startOfMonth(now)
-        val monthSpent = data.txns.filter { it.direction == Direction.DEBIT && it.occurredAt >= monthStart }.sumOf { it.amountPaise }
+        val monthEnd = Periods.startOf(Periods.toDate(now).withDayOfMonth(1).plusMonths(1))
+        val monthSpent = data.txns.filter { it.direction == Direction.DEBIT }.sumOf { it.countedIn(monthStart, monthEnd) }
         val month = BudgetCalculator.month(monthSpent, s.monthBudgetPaise, now)
 
         val needTag = data.txns.filter { it.status != TxnStatus.OK }
@@ -141,6 +147,8 @@ class HomeViewModel @Inject constructor(
             todayTxns = todayList,
             unreadable = data.unreadable.take(2),
             habitLine = habitLine(data.habits),
+            owedPaise = data.txns.sumOf { it.owedPaise },
+            userName = if (s.sessionActive) com.tide.domain.model.ProfileRules.firstName(s.accountName) else "",
         )
     }
 

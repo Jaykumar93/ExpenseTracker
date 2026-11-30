@@ -92,12 +92,12 @@ class InsightsViewModel @Inject constructor(
         val debits = txns.filter { it.direction == Direction.DEBIT }
         val cur = debits.filter { it.occurredAt >= from }
         val prev = debits.filter { it.occurredAt in prevFrom until prevTo }
-        val total = cur.sumOf { it.amountPaise }
+        val total = cur.sumOf { it.myPaise }
 
         // Category slices: tagged payments by category, untagged together.
         val tagged = cur.filter { it.status == TxnStatus.OK && it.category != null }
-            .groupBy { it.category!! }.mapValues { e -> e.value.sumOf { it.amountPaise } }
-        val untagged = cur.filter { it.status != TxnStatus.OK }.sumOf { it.amountPaise }
+            .groupBy { it.category!! }.mapValues { e -> e.value.sumOf { it.myPaise } }
+        val untagged = cur.filter { it.status != TxnStatus.OK }.sumOf { it.myPaise }
         val raw = tagged.entries.sortedByDescending { it.value }.map { it.key to it.value } +
             (if (untagged > 0) listOf<Pair<String?, Long>>(null to untagged) else emptyList())
         val sliceTotal = raw.sumOf { it.second }.coerceAtLeast(1)
@@ -107,14 +107,14 @@ class InsightsViewModel @Inject constructor(
 
         val (heat, takeaway) = heatmap(cur, start, today)
 
-        val prevTotal = prev.sumOf { it.amountPaise }
-        val foodNow = cur.filter { it.status == TxnStatus.OK && it.category == "Food" }.sumOf { it.amountPaise }
-        val foodPrev = prev.filter { it.status == TxnStatus.OK && it.category == "Food" }.sumOf { it.amountPaise }
+        val prevTotal = prev.sumOf { it.myPaise }
+        val foodNow = cur.filter { it.status == TxnStatus.OK && it.category == "Food" }.sumOf { it.myPaise }
+        val foodPrev = prev.filter { it.status == TxnStatus.OK && it.category == "Food" }.sumOf { it.myPaise }
         val foodChange = if (foodPrev > 0) Math.round((foodNow - foodPrev) * 100f / foodPrev) else null
 
         val places = cur.groupBy { it.merchant }.map { (m, rows) ->
             val cat = rows.groupBy { it.category }.maxByOrNull { it.value.size }?.key
-            Place(m, cat, rows.size, rows.sumOf { it.amountPaise })
+            Place(m, cat, rows.size, rows.sumOf { it.myPaise })
         }.sortedByDescending { it.paise }.take(3)
 
         return InsightsUiState(
@@ -146,7 +146,7 @@ class InsightsViewModel @Inject constructor(
                 in 12..16 -> 1
                 else -> 2
             }
-            sums[part][day] += t.amountPaise
+            sums[part][day] += t.myPaise
         }
         val max = sums.maxOf { it.maxOrNull() ?: 0L }
         val levels = List(3) { part ->

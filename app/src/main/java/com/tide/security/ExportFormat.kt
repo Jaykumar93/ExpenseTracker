@@ -79,6 +79,10 @@ internal object ExportFormat {
                             put("hasSms", t.hasSms)
                             put("hasNotification", t.hasNotification)
                             put("excludeFromAllowance", t.excludeFromAllowance)
+                            put("sharePaise", t.sharePaise)
+                            put("owedSettled", t.owedSettled)
+                            put("spreadStartEpochMs", t.spreadStartMillis)
+                            put("spreadDays", t.spreadDays)
                         },
                     )
                 }

@@ -13,7 +13,12 @@ object Routes {
     const val HABITS = "habits"
     const val CATEGORIES = "categories"
     const val SETTINGS = "settings"
+    const val QUICK_ADD = "quickadd"
+    const val GESTURES = "gestures"
     const val ONBOARDING = "onboarding"
+    const val LOGIN = "login"
+    const val PROFILE_SETUP = "profile_setup"
+    const val PROFILE = "profile"
 
     const val FILTER_ALL = "All"
     const val FILTER_NEEDS_TAGGING = "Needs tagging"

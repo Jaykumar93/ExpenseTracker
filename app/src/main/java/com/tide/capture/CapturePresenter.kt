@@ -29,9 +29,11 @@ object CapturePresenter {
                 } else {
                     OverlayController.showCard(
                         app, event,
-                        onSave = { category, note ->
+                        onSave = { category, note, people, spread ->
                             scope.launch {
                                 repo.setCategory(event.txnId, category)
+                                com.tide.domain.model.Split.equalShare(event.amountPaise, people)?.let { repo.setSplit(event.txnId, it, false) }
+                                spread.resolve(event.receivedAt)?.let { (start, days) -> repo.setSpread(event.txnId, start, days) }
                                 if (note.isNotBlank()) {
                                     repo.get(event.txnId)?.let {
                                         repo.update(event.txnId, it.merchant, category, note.trim(), it.excludeFromAllowance)

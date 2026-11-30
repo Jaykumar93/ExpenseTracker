@@ -1,5 +1,6 @@
 package com.tide.ui.settings
 
+import com.tide.account.AccountManager
 import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.content.Intent
@@ -82,6 +83,7 @@ class SettingsViewModel @Inject constructor(
     private val habits: HabitRepository,
     private val actions: CaptureActions,
     private val exporter: DataExporter,
+    private val accounts: AccountManager,
 ) : ViewModel() {
     val settings: StateFlow<Settings> =
         settingsRepo.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Settings())
@@ -93,6 +95,13 @@ class SettingsViewModel @Inject constructor(
     /** Returns the number of payments found, or -1 if the scan failed. */
     fun rescan(onResult: (Int) -> Unit) {
         viewModelScope.launch { onResult(runCatching { actions.rescan() }.getOrDefault(-1)) }
+    }
+
+    fun logout(onDone: () -> Unit) {
+        viewModelScope.launch {
+            accounts.logout()
+            onDone()
+        }
     }
 
     fun testCapture() {
@@ -126,6 +135,10 @@ fun SettingsScreen(
     onOpenHabits: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenOnboarding: () -> Unit,
+    onOpenQuickAdd: () -> Unit,
+    onOpenLogin: () -> Unit,
+    onOpenProfile: () -> Unit,
+    onSignedOut: () -> Unit,
 ) {
     val vm: SettingsViewModel = hiltViewModel()
     val ctx = LocalContext.current
@@ -175,6 +188,22 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             TideTopBar("Settings", onBack)
+
+            GroupLabel("Account")
+            TideGroup {
+                if (settings.sessionActive && settings.accountEmail.isNotBlank()) {
+                    LinkRow(
+                        "smile",
+                        settings.accountName.ifBlank { "Your profile" },
+                        if (settings.profileDone) settings.accountEmail else "Finish your profile. " + settings.accountEmail,
+                        onOpenProfile,
+                    )
+                    HairlineDivider()
+                    LinkRow("back", "Sign out", "Your account and payments stay on this phone") { vm.logout(onSignedOut) }
+                } else {
+                    LinkRow("smile", "Sign in or create an account", "Email or Google. Optional.", onOpenLogin)
+                }
+            }
 
             GroupLabel("Capture")
             TideGroup {
@@ -228,6 +257,16 @@ fun SettingsScreen(
                         { i -> vm.update { s -> s.copy(popupStyle = if (i == 0) PopupStyle.ASK else PopupStyle.AUTO) } },
                     )
                 }
+            }
+
+            GroupLabel("Quick add")
+            TideGroup {
+                val onCount = listOf(settings.bubbleEnabled && overlayOk, settings.shakeEnabled, settings.backTapEnabled).count { it }
+                LinkRow(
+                    "layers", "Quick add",
+                    if (onCount == 0) "Floating button, shake, double tap on the back" else "$onCount of 3 on",
+                    onOpenQuickAdd,
+                )
             }
 
             GroupLabel("Budget")

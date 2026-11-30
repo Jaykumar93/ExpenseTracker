@@ -1,5 +1,8 @@
 package com.tide.ui.capture
 
+import com.tide.domain.model.SpreadChoice
+import com.tide.domain.model.Split
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -59,7 +62,7 @@ private val PillShape = RoundedCornerShape(28.dp)
 @Composable
 fun CaptureCardContent(
     event: CaptureEvent,
-    onSave: (category: String, note: String) -> Unit,
+    onSave: (category: String, note: String, people: Int, spread: SpreadChoice) -> Unit,
     onLater: () -> Unit,
     modifier: Modifier = Modifier,
     onNoteOpened: () -> Unit = {},
@@ -69,6 +72,8 @@ fun CaptureCardContent(
     var cat by remember(event.txnId) { mutableStateOf(suggested) }
     var showAll by remember(event.txnId) { mutableStateOf(false) }
     var noteOpen by remember(event.txnId) { mutableStateOf(false) }
+    var people by remember(event.txnId) { mutableIntStateOf(1) }
+    var spread by remember(event.txnId) { mutableStateOf(SpreadChoice.NONE) }
     var note by remember(event.txnId) { mutableStateOf("") }
     val expanded = showAll || cat !in BASE_CATEGORIES
     val list = if (expanded) Categories.ALL else BASE_CATEGORIES
@@ -121,12 +126,18 @@ fun CaptureCardContent(
             if (!expanded) TideChip("More", selected = false, onClick = { showAll = true })
         }
 
+        SplitRow(amountPaise = event.amountPaise, people = people, onPeople = { people = it })
+        SpreadRow(
+            totalPaise = Split.equalShare(event.amountPaise, people) ?: event.amountPaise,
+            choice = spread, onChoice = { spread = it },
+        )
+
         if (noteOpen) {
             TideTextField(value = note, onValueChange = { note = it }, label = "Note", placeholder = "Team lunch")
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CtaButton("Save as $cat", onClick = { onSave(cat, note.trim()) }, modifier = Modifier.weight(2f), height = 56.dp)
+            CtaButton("Save as $cat", onClick = { onSave(cat, note.trim(), people, spread) }, modifier = Modifier.weight(2f), height = 56.dp)
             if (!noteOpen) {
                 GhostButton(
                     "Note", onClick = { noteOpen = true; onNoteOpened() }, modifier = Modifier.weight(1f),

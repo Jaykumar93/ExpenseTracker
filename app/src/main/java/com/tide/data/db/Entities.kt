@@ -1,5 +1,6 @@
 package com.tide.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -35,6 +36,14 @@ data class TxnEntity(
     val hasSms: Boolean,
     val hasNotification: Boolean,
     val originalText: String?,
+    /** Your share in paise when the payment was split with others. Null means the whole amount is yours. */
+    @ColumnInfo(defaultValue = "NULL") val sharePaise: Long? = null,
+    /** True once the people you paid for have paid you back. */
+    @ColumnInfo(defaultValue = "0") val owedSettled: Boolean = false,
+    /** Start of the first day a spread payment covers (epoch ms). Only meaningful when spreadDays is above 1. */
+    @ColumnInfo(defaultValue = "0") val spreadStart: Long = 0L,
+    /** How many days the payment is spread over. 1 means it counts on the day it was paid. */
+    @ColumnInfo(defaultValue = "1") val spreadDays: Int = 1,
 )
 
 /** A merchant the user taught Tide ("Always tag Swiggy as Food"). */

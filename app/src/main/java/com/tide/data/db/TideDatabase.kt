@@ -1,5 +1,6 @@
 package com.tide.data.db
 
+import androidx.room.migration.Migration
 import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
@@ -17,7 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         UnreadableEntity::class,
         SeenKeyEntity::class,
     ],
-    version = 1,
+    version = 3,
     exportSchema = true,
 )
 abstract class TideDatabase : RoomDatabase() {
@@ -32,8 +33,25 @@ abstract class TideDatabase : RoomDatabase() {
     companion object {
         fun build(context: Context): TideDatabase =
             Room.databaseBuilder(context.applicationContext, TideDatabase::class.java, "tide.db")
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .addCallback(SeedCallback)
                 .build()
+    }
+}
+
+/** Version 2: splitting a payment with others. Both columns are optional, so existing payments are untouched. */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE txns ADD COLUMN sharePaise INTEGER DEFAULT NULL")
+        db.execSQL("ALTER TABLE txns ADD COLUMN owedSettled INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+/** Version 3: spreading a payment across days. Existing payments count on their own day. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE txns ADD COLUMN spreadStart INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE txns ADD COLUMN spreadDays INTEGER NOT NULL DEFAULT 1")
     }
 }
 

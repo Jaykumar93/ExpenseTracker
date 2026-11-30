@@ -35,6 +35,24 @@ class SettingsRepositoryImpl @Inject constructor(
         val wakeEnd = intPreferencesKey("wakeEndHour")
         val onboarded = booleanPreferencesKey("onboardingDone")
         val backup = booleanPreferencesKey("backupEnabled")
+        val bubble = booleanPreferencesKey("bubbleEnabled")
+        val shake = booleanPreferencesKey("shakeEnabled")
+        val shakeLevel = intPreferencesKey("shakeSensitivity")
+        val trackFrom = longPreferencesKey("trackFromMillis")
+        val backTap = booleanPreferencesKey("backTapEnabled")
+        val backTapLevel = intPreferencesKey("backTapSensitivity")
+        val loginDone = booleanPreferencesKey("loginDone")
+        val accountName = stringPreferencesKey("accountName")
+        val accountEmail = stringPreferencesKey("accountEmail")
+        val profileDone = booleanPreferencesKey("profileDone")
+        val birthDate = stringPreferencesKey("birthDate")
+        val phone = stringPreferencesKey("phone")
+        val city = stringPreferencesKey("city")
+        val income = longPreferencesKey("monthlyIncomePaise")
+        val pwSalt = stringPreferencesKey("passwordSalt")
+        val pwHash = stringPreferencesKey("passwordHash")
+        val googleLinked = booleanPreferencesKey("googleLinked")
+        val session = booleanPreferencesKey("sessionActive")
     }
 
     override val settings: Flow<Settings> = store.data.map { it.toSettings() }
@@ -55,6 +73,24 @@ class SettingsRepositoryImpl @Inject constructor(
             prefs[K.wakeEnd] = next.wakeEndHour
             prefs[K.onboarded] = next.onboardingDone
             prefs[K.backup] = next.backupEnabled
+            prefs[K.bubble] = next.bubbleEnabled
+            prefs[K.shake] = next.shakeEnabled
+            prefs[K.shakeLevel] = next.shakeSensitivity.coerceIn(0, 2)
+            prefs[K.trackFrom] = next.trackFromMillis
+            prefs[K.backTap] = next.backTapEnabled
+            prefs[K.backTapLevel] = next.backTapSensitivity.coerceIn(0, 2)
+            prefs[K.loginDone] = next.loginDone
+            prefs[K.accountName] = next.accountName
+            prefs[K.accountEmail] = next.accountEmail
+            prefs[K.profileDone] = next.profileDone
+            prefs[K.birthDate] = next.birthDate
+            prefs[K.phone] = next.phone
+            prefs[K.city] = next.city
+            prefs[K.income] = next.monthlyIncomePaise
+            prefs[K.pwSalt] = next.passwordSalt
+            prefs[K.pwHash] = next.passwordHash
+            prefs[K.googleLinked] = next.googleLinked
+            prefs[K.session] = next.sessionActive
         }
     }
 
@@ -77,6 +113,25 @@ class SettingsRepositoryImpl @Inject constructor(
             wakeEndHour = this[K.wakeEnd] ?: d.wakeEndHour,
             onboardingDone = this[K.onboarded] ?: d.onboardingDone,
             backupEnabled = this[K.backup] ?: d.backupEnabled,
+            bubbleEnabled = this[K.bubble] ?: d.bubbleEnabled,
+            shakeEnabled = this[K.shake] ?: d.shakeEnabled,
+            shakeSensitivity = this[K.shakeLevel] ?: d.shakeSensitivity,
+            trackFromMillis = this[K.trackFrom] ?: d.trackFromMillis,
+            backTapEnabled = this[K.backTap] ?: d.backTapEnabled,
+            backTapSensitivity = this[K.backTapLevel] ?: d.backTapSensitivity,
+            loginDone = this[K.loginDone] ?: d.loginDone,
+            accountName = this[K.accountName] ?: d.accountName,
+            accountEmail = this[K.accountEmail] ?: d.accountEmail,
+            profileDone = this[K.profileDone] ?: d.profileDone,
+            birthDate = this[K.birthDate] ?: d.birthDate,
+            phone = this[K.phone] ?: d.phone,
+            city = this[K.city] ?: d.city,
+            monthlyIncomePaise = this[K.income] ?: d.monthlyIncomePaise,
+            passwordSalt = this[K.pwSalt] ?: d.passwordSalt,
+            passwordHash = this[K.pwHash] ?: d.passwordHash,
+            // Accounts made before email sign-in existed were Google accounts and were signed in.
+            googleLinked = this[K.googleLinked] ?: ((this[K.accountEmail] ?: "").isNotBlank() && (this[K.pwHash] ?: "").isBlank()),
+            sessionActive = this[K.session] ?: (this[K.accountEmail] ?: "").isNotBlank(),
         )
     }
 }

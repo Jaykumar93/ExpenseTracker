@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and earlier. Same files as data_extraction_rules.xml. -->
+<full-backup-content>
+    <include domain="database" path="tide.db" />
+    <include domain="database" path="tide.db-wal" />
+    <include domain="file" path="datastore/settings.preferences_pb" />
+</full-backup-content>

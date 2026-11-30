@@ -78,6 +78,7 @@ fun TideTextField(
     error: String? = null,
     focusRequester: FocusRequester? = null,
     singleLine: Boolean = true,
+    visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
 ) {
     val c = Tide.colors
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -96,6 +97,7 @@ fun TideTextField(
             textStyle = TideText.bodyText.copy(color = c.ink),
             cursorBrush = SolidColor(c.accent),
             singleLine = singleLine,
+            visualTransformation = visualTransformation,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
             decorationBox = { inner ->
                 Box(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart) {

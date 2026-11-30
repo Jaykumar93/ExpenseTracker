@@ -1,5 +1,6 @@
 package com.tide.ui.limit
 
+import com.tide.domain.model.countedIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -71,9 +72,12 @@ class LimitViewModel @Inject constructor(
     val spentThisMonth: StateFlow<Map<String, Long>> =
         transactions.observeAll().map { list ->
             val start = monthStart()
-            list.filter { it.direction == Direction.DEBIT && it.status == TxnStatus.OK && it.occurredAt >= start }
+            val zone = java.time.ZoneId.systemDefault()
+            val end = java.time.Instant.ofEpochMilli(start).atZone(zone).toLocalDate().plusMonths(1)
+                .atStartOfDay(zone).toInstant().toEpochMilli()
+            list.filter { it.direction == Direction.DEBIT && it.status == TxnStatus.OK }
                 .groupBy { it.category ?: "" }
-                .mapValues { e -> e.value.sumOf { it.amountPaise } }
+                .mapValues { e -> e.value.sumOf { it.countedIn(start, end) } }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     fun save(category: String, limitPaise: Long, warnPercent: Int, onDone: () -> Unit) {

@@ -38,6 +38,10 @@ import com.tide.ui.habits.HabitsScreen
 import com.tide.ui.home.HomeScreen
 import com.tide.ui.insights.InsightsScreen
 import com.tide.ui.onboarding.OnboardingScreen
+import com.tide.ui.login.LoginScreen
+import com.tide.ui.profile.ProfileScreen
+import com.tide.ui.settings.GestureGuideScreen
+import com.tide.ui.settings.QuickAddSettingsScreen
 import com.tide.ui.settings.SettingsScreen
 import com.tide.ui.txn.TxnDetailScreen
 
@@ -65,7 +69,13 @@ private fun NavHostController.navigateTab(route: String) {
 private fun TideContent(settings: Settings, pendingIntent: Intent?, onIntentHandled: () -> Unit) {
     val nav = rememberNavController()
     // The start destination is read once, after settings have loaded.
-    val startRoute = remember { if (settings.onboardingDone) Routes.HOME else Routes.ONBOARDING }
+    val startRoute = remember {
+        when {
+            !settings.loginDone -> Routes.LOGIN
+            settings.onboardingDone -> Routes.HOME
+            else -> Routes.ONBOARDING
+        }
+    }
     var addRequest by remember { mutableStateOf<AddRequest?>(null) }
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
@@ -141,8 +151,58 @@ private fun TideContent(settings: Settings, pendingIntent: Intent?, onIntentHand
                         onOpenHabits = { nav.navigate(Routes.HABITS) },
                         onOpenCategories = { nav.navigate(Routes.CATEGORIES) },
                         onOpenOnboarding = { nav.navigate(Routes.ONBOARDING) },
+                        onOpenQuickAdd = { nav.navigate(Routes.QUICK_ADD) },
+                        onOpenLogin = { nav.navigate(Routes.LOGIN) },
+                        onOpenProfile = { nav.navigate(Routes.PROFILE) },
+                        onSignedOut = { nav.navigate(Routes.LOGIN) { popUpTo(nav.graph.id) { inclusive = true } } },
                     )
                 }
+            }
+            composable(Routes.LOGIN) {
+                PushedScreen {
+                    LoginScreen(
+                        onDone = { signedIn, needsProfile ->
+                            val fromSettings = nav.previousBackStackEntry != null
+                            val next = if (settings.onboardingDone) Routes.HOME else Routes.ONBOARDING
+                            when {
+                                signedIn && needsProfile ->
+                                    nav.navigate(Routes.PROFILE_SETUP) { popUpTo(Routes.LOGIN) { inclusive = true } }
+                                fromSettings -> nav.popBackStack()
+                                else -> nav.navigate(next) { popUpTo(Routes.LOGIN) { inclusive = true } }
+                            }
+                        },
+                    )
+                }
+            }
+            composable(Routes.PROFILE_SETUP) {
+                PushedScreen {
+                    ProfileScreen(
+                        setup = true,
+                        onDone = {
+                            if (nav.previousBackStackEntry != null) {
+                                nav.popBackStack()
+                            } else {
+                                val next = if (settings.onboardingDone) Routes.HOME else Routes.ONBOARDING
+                                nav.navigate(next) { popUpTo(Routes.PROFILE_SETUP) { inclusive = true } }
+                            }
+                        },
+                        onBack = { nav.popBackStack() },
+                    )
+                }
+            }
+            composable(Routes.PROFILE) {
+                PushedScreen {
+                    ProfileScreen(
+                        setup = false, onDone = { nav.popBackStack() }, onBack = { nav.popBackStack() },
+                        onSignedOut = { nav.navigate(Routes.LOGIN) { popUpTo(nav.graph.id) { inclusive = true } } },
+                    )
+                }
+            }
+            composable(Routes.QUICK_ADD) {
+                PushedScreen { QuickAddSettingsScreen(onBack = { nav.popBackStack() }, onOpenGestures = { nav.navigate(Routes.GESTURES) }) }
+            }
+            composable(Routes.GESTURES) {
+                PushedScreen { GestureGuideScreen(onBack = { nav.popBackStack() }) }
             }
             composable(Routes.ONBOARDING) {
                 PushedScreen {

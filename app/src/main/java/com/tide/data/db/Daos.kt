@@ -41,7 +41,7 @@ interface TxnDao {
     suspend fun taggedSamples(): List<SampleRow>
 
     @Query(
-        "SELECT COALESCE(SUM(amountPaise), 0) FROM txns WHERE status = 'OK' AND direction = 'DEBIT' " +
+        "SELECT COALESCE(SUM(COALESCE(sharePaise, amountPaise)), 0) FROM txns WHERE status = 'OK' AND direction = 'DEBIT' " +
             "AND category = :category AND occurredAt >= :from AND occurredAt < :to",
     )
     suspend fun categorySpent(category: String, from: Long, to: Long): Long

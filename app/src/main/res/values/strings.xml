@@ -2,6 +2,9 @@
 <resources>
     <string name="app_name">Tide</string>
     <string name="tile_add_expense">Add expense</string>
+    <string name="quick_add_label">Tide quick add</string>
+    <string name="shortcut_quick_add_short">Quick add</string>
+    <string name="shortcut_quick_add_long">Quick add an expense</string>
     <string name="shortcut_add_short">Add expense</string>
     <string name="shortcut_add_long">Add an expense</string>
     <string name="shortcut_review_short">Review</string>

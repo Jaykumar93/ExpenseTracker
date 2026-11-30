@@ -109,6 +109,20 @@ class TransactionRepositoryImpl @Inject constructor(
         afterChange(id)
     }
 
+    override suspend fun setSplit(id: Long, sharePaise: Long?, settled: Boolean) {
+        val e = dao.get(id) ?: return
+        val share = com.tide.domain.model.Split.validShare(e.amountPaise, sharePaise)
+        dao.update(e.copy(sharePaise = share, owedSettled = share != null && settled))
+        afterChange(id)
+    }
+
+    override suspend fun setSpread(id: Long, startMillis: Long, days: Int) {
+        val e = dao.get(id) ?: return
+        val valid = days in 2..com.tide.domain.model.Spread.MAX_DAYS
+        dao.update(e.copy(spreadStart = if (valid) startMillis else 0L, spreadDays = if (valid) days else 1))
+        afterChange(id)
+    }
+
     override suspend fun delete(id: Long) {
         dao.delete(id)
         refreshWidgets()

@@ -1,5 +1,6 @@
 package com.tide.ui.budgets
 
+import com.tide.domain.model.countedIn
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tide.domain.model.CategoryInfo
@@ -69,13 +70,14 @@ class BudgetsViewModel @Inject constructor(
     private fun build(txns: List<Txn>, cats: List<CategoryInfo>, s: Settings, dismissed: Boolean): BudgetsUiState {
         val now = System.currentTimeMillis()
         val monthStart = Periods.startOfMonth(now)
-        val monthDebits = txns.filter { it.direction == Direction.DEBIT && it.occurredAt >= monthStart }
-        val month = BudgetCalculator.month(monthDebits.sumOf { it.amountPaise }, s.monthBudgetPaise, now)
+        val monthEnd = Periods.startOf(Periods.toDate(now).withDayOfMonth(1).plusMonths(1))
+        val monthDebits = txns.filter { it.direction == Direction.DEBIT }
+        val month = BudgetCalculator.month(monthDebits.sumOf { it.countedIn(monthStart, monthEnd) }, s.monthBudgetPaise, now)
 
         val rows = cats.map { info ->
             val spent = monthDebits
                 .filter { it.status == TxnStatus.OK && it.category == info.name }
-                .sumOf { it.amountPaise }
+                .sumOf { it.countedIn(monthStart, monthEnd) }
             CategoryRow(
                 name = info.name,
                 spentPaise = spent,

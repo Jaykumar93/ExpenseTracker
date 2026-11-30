@@ -40,7 +40,21 @@ data class Txn(
     val hasNotification: Boolean,
     /** Only present if the user turned on "Keep original message text". */
     val originalText: String?,
+    /** Your share in paise if the payment was split with others. Null means the whole amount is yours. */
+    val sharePaise: Long? = null,
+    /** True once the people you paid for have paid you back. */
+    val owedSettled: Boolean = false,
+    /** Start of the first covered day (epoch ms) when the payment is spread over several days. */
+    val spreadStartMillis: Long = 0L,
+    /** Days the payment is spread over. 1 means it counts on the day it was paid. */
+    val spreadDays: Int = 1,
 ) {
+    /** What counts toward your spending: your share if split, otherwise the whole payment. */
+    val myPaise: Long get() = sharePaise ?: amountPaise
+
+    /** Still owed to you by the people you paid for. Zero when not split or already paid back. */
+    val owedPaise: Long get() = if (sharePaise != null && !owedSettled) amountPaise - sharePaise else 0L
+
     /** Category to show: confirmed one, else the guess. */
     val displayCategory: String? get() = if (status == TxnStatus.OK) category else guessCategory
 }
@@ -115,6 +129,36 @@ data class Settings(
     val wakeEndHour: Int = 23,
     val onboardingDone: Boolean = false,
     val backupEnabled: Boolean = false,
+    /** Floating quick-add button drawn over other apps. */
+    val bubbleEnabled: Boolean = false,
+    /** Shake the phone to open the quick-add card. */
+    val shakeEnabled: Boolean = false,
+    /** 0 light, 1 medium, 2 hard. */
+    val shakeSensitivity: Int = 1,
+    /** Payments before this time (epoch ms) are never imported. 0 means not set yet; set on first scan. */
+    val trackFromMillis: Long = 0L,
+    /** Experimental: double tap on the back of the phone. */
+    val backTapEnabled: Boolean = false,
+    /** 0 light, 1 medium, 2 hard. */
+    val backTapSensitivity: Int = 1,
+    /** True once the user has signed in or chosen to skip the sign-in screen. */
+    val loginDone: Boolean = false,
+    val accountName: String = "",
+    val accountEmail: String = "",
+    /** True once the profile step was saved or skipped. */
+    val profileDone: Boolean = false,
+    /** ISO date, for example 1995-03-12. Empty when not given. */
+    val birthDate: String = "",
+    val phone: String = "",
+    val city: String = "",
+    val monthlyIncomePaise: Long = 0L,
+    /** Salted password hash for the local email account. Empty for a Google-only account. */
+    val passwordSalt: String = "",
+    val passwordHash: String = "",
+    /** True once Google is connected (its email matches the account email). */
+    val googleLinked: Boolean = false,
+    /** True while someone is signed in. Signing out keeps the account but ends the session. */
+    val sessionActive: Boolean = false,
 )
 
 /** Money helpers. Money is always integer paise. */

@@ -1,5 +1,8 @@
 package com.tide.ui.txn
 
+import com.tide.domain.model.SpreadChoice
+import com.tide.domain.model.Spread
+import com.tide.domain.model.Split
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -91,12 +94,18 @@ class TxnDetailViewModel @Inject constructor(
         category: String,
         note: String,
         excludeFromAllowance: Boolean,
+        sharePaise: Long?,
+        settled: Boolean,
+        spreadStart: Long,
+        spreadDays: Int,
         alwaysTag: Boolean,
         onDone: () -> Unit,
     ) {
         viewModelScope.launch {
             val before = transactions.get(id)
             transactions.update(id, merchant, category, note, excludeFromAllowance)
+            transactions.setSplit(id, sharePaise, settled)
+            transactions.setSpread(id, spreadStart, spreadDays)
             if (before == null || before.status != TxnStatus.OK || before.category != category) {
                 transactions.setCategory(id, category, TaggedBy.USER)
             }
@@ -143,6 +152,11 @@ private fun TxnDetailContent(t: Txn, vm: TxnDetailViewModel, onBack: () -> Unit)
     var always by rememberSaveable(t.id) { mutableStateOf(false) }
     var whenIndex by rememberSaveable(t.id) { mutableIntStateOf(0) }
     var exclude by rememberSaveable(t.id) { mutableStateOf(t.excludeFromAllowance) }
+    var shareText by rememberSaveable(t.id) {
+        mutableStateOf(t.sharePaise?.let { if (it % 100 == 0L) (it / 100).toString() else "%.2f".format(it / 100.0) } ?: "")
+    }
+    var settled by rememberSaveable(t.id) { mutableStateOf(t.owedSettled) }
+    var spreadChoice by rememberSaveable(t.id) { mutableStateOf(SpreadChoice.of(t.occurredAt, t.spreadStartMillis, t.spreadDays)) }
     var showMessage by rememberSaveable(t.id) { mutableStateOf(false) }
     var deleteArmed by rememberSaveable(t.id) { mutableStateOf(false) }
     var categoryError by remember { mutableStateOf(false) }
@@ -226,6 +240,61 @@ private fun TxnDetailContent(t: Txn, vm: TxnDetailViewModel, onBack: () -> Unit)
             }
 
             TideGroup {
+                val parsedShare = shareText.trim().toDoubleOrNull()?.let { Math.round(it * 100) }
+                val validShare = Split.validShare(t.amountPaise, parsedShare)
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Paid for a group?", style = TideText.bodyStrong, color = c.ink)
+                    Text(
+                        if (validShare == null) "Enter only your part and it will count toward your spending. The rest shows as owed to you."
+                        else "Your share ${Money.format(validShare)}. ${Money.format(t.amountPaise - validShare)} owed to you.",
+                        style = TideText.meta, color = if (validShare == null) c.ink3 else c.accent,
+                    )
+                    TideTextField(
+                        value = shareText, onValueChange = { shareText = it.filter { ch -> ch.isDigit() || ch == '.' }.take(9) },
+                        label = "Your share (₹)", placeholder = "Whole amount",
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                    )
+                    ChipFlow {
+                        listOf(2, 3, 4, 5).forEach { n ->
+                            TideChip("Split by $n", selected = false, onClick = {
+                                Split.equalShare(t.amountPaise, n)?.let { share ->
+                                    shareText = if (share % 100 == 0L) (share / 100).toString() else "%.2f".format(share / 100.0)
+                                }
+                            })
+                        }
+                        if (shareText.isNotBlank()) TideChip("Not split", selected = false, onClick = { shareText = ""; settled = false })
+                    }
+                }
+                if (validShare != null) {
+                    HairlineDivider()
+                    ToggleRow(
+                        title = "Paid back to me",
+                        subtitle = "Turn on when the others have given you their part.",
+                        checked = settled,
+                        onChange = { settled = it },
+                    )
+                }
+            }
+
+            TideGroup {
+                val spreadInfo = spreadChoice.resolve(t.occurredAt)
+                val spreadBase = Split.validShare(t.amountPaise, shareText.trim().toDoubleOrNull()?.let { Math.round(it * 100) }) ?: t.amountPaise
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Does it cover more than one day?", style = TideText.bodyStrong, color = c.ink)
+                    Text(
+                        if (spreadInfo == null) "A bill for the month or a big grocery run? Spread it so one day isn't hit."
+                        else "About ${Money.format(Spread.perDay(spreadBase, spreadInfo.second))} a day for ${spreadInfo.second} days.",
+                        style = TideText.meta, color = if (spreadInfo == null) c.ink3 else c.accent,
+                    )
+                    ChipFlow {
+                        SpreadChoice.entries.forEach { option ->
+                            TideChip(option.label, selected = option == spreadChoice, onClick = { spreadChoice = option })
+                        }
+                    }
+                }
+            }
+
+            TideGroup {
                 ToggleRow(
                     title = "Leave out of today's allowance",
                     subtitle = "For one-off or shared payments.",
@@ -278,7 +347,12 @@ private fun TxnDetailContent(t: Txn, vm: TxnDetailViewModel, onBack: () -> Unit)
                     if (cat == null) {
                         categoryError = true
                     } else {
-                        vm.save(t.id, merchant.trim().ifBlank { t.merchant }, cat, note.trim(), exclude, always, onBack)
+                        vm.save(
+                            t.id, merchant.trim().ifBlank { t.merchant }, cat, note.trim(), exclude,
+                            Split.validShare(t.amountPaise, shareText.trim().toDoubleOrNull()?.let { Math.round(it * 100) }),
+                            settled, spreadChoice.resolve(t.occurredAt)?.first ?: 0L, spreadChoice.resolve(t.occurredAt)?.second ?: 1,
+                            always, onBack,
+                        )
                     }
                 },
             )
