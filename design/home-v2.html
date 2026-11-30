@@ -1,0 +1,433 @@
+<title>Tide and Bento Home</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+/* Layout: two phone-sized Home screens side by side, sharing one live state.
+   A = Tide (calm water gauge with a pace line). C = Bento (modular colour tiles with a pill meter). */
+:root{
+  --canvas:#DCE6E3; --paper:#F3F7F5; --card:#FFFFFF; --line:rgba(20,41,43,.10);
+  --ink:#14292B; --ink2:#3F5654; --ink3:#5A6E6C;
+  --accent:#2C7A73; --on-accent:#FFFFFF; --accent-soft:#D6E9E5;
+  --water:#7FC3B8; --water2:#A5D8CF; --warn:#8A4F0E; --warn-soft:#F8E7CF; --scrim:rgba(10,25,27,.38);
+  --b-paper:#F4F2FA; --b-card:#FFFFFF; --b-ink:#17171C; --b-ink2:#4A4A57; --b-ink3:#64646F; --b-line:rgba(23,23,28,.09);
+  --b-lime:#D9F36A; --b-coral:#FFA08A; --b-sky:#A7D7FF; --b-lilac:#D3C6FF; --b-tile:#17171C;
+  --display:'Instrument Serif',Georgia,serif; --body:'Figtree',system-ui,sans-serif; --bdisp:'Bricolage Grotesque','Figtree',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --canvas:#0A1213; --paper:#0F1B1C; --card:#162526; --line:rgba(255,255,255,.09);
+  --ink:#E6F1EF; --ink2:#B5C8C5; --ink3:#8FA6A3; --accent:#6CC4B7; --on-accent:#07211E; --accent-soft:#1D3A38;
+  --water:#2F7F76; --water2:#3F9A8F; --warn:#F0B66B; --warn-soft:#3A2A14; --scrim:rgba(0,0,0,.55);
+  --b-paper:#121216; --b-card:#1D1D24; --b-ink:#F1F1F5; --b-ink2:#C3C3CF; --b-ink3:#9A9AA8; --b-line:rgba(255,255,255,.1);
+  --b-lime:#C6E54F; --b-coral:#F58C74; --b-sky:#7DBDF2; --b-lilac:#B7A6F5; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --canvas:#0A1213; --paper:#0F1B1C; --card:#162526; --line:rgba(255,255,255,.09);
+  --ink:#E6F1EF; --ink2:#B5C8C5; --ink3:#8FA6A3; --accent:#6CC4B7; --on-accent:#07211E; --accent-soft:#1D3A38;
+  --water:#2F7F76; --water2:#3F9A8F; --warn:#F0B66B; --warn-soft:#3A2A14; --scrim:rgba(0,0,0,.55);
+  --b-paper:#121216; --b-card:#1D1D24; --b-ink:#F1F1F5; --b-ink2:#C3C3CF; --b-ink3:#9A9AA8; --b-line:rgba(255,255,255,.1);
+  --b-lime:#C6E54F; --b-coral:#F58C74; --b-sky:#7DBDF2; --b-lilac:#B7A6F5; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.5;
+  padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.stage{max-width:880px;margin:0 auto;display:flex;flex-wrap:wrap;gap:32px;justify-content:center;align-items:flex-start}
+.bar{width:100%;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pillbtn{min-height:48px;padding:0 16px;border-radius:24px;border:1px solid var(--line);background:var(--card);font-weight:500;display:inline-flex;align-items:center;gap:8px;transition:transform 100ms}
+.pillbtn:active{transform:scale(.97)}
+.pillbtn.main{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.col{width:min(100%,390px);display:flex;flex-direction:column;gap:16px}
+.col h2{margin:0;font-size:18px;font-weight:600}
+.col h2 span{display:block;font-size:14px;font-weight:400;color:var(--ink3)}
+.chg{margin:0;padding-left:18px;color:var(--ink2);display:flex;flex-direction:column;gap:6px}
+
+/* shared phone shell, driven by per-design tokens */
+.phone{--p-paper:var(--paper);--p-card:var(--card);--p-ink:var(--ink);--p-ink2:var(--ink2);--p-ink3:var(--ink3);--p-line:var(--line);
+  --p-btn:var(--accent);--p-on-btn:var(--on-accent);--p-soft:var(--accent-soft);--p-on-soft:var(--accent);--p-warn:var(--warn);--p-warn-soft:var(--warn-soft);
+  width:100%;height:800px;background:var(--p-paper);color:var(--p-ink);border-radius:40px;border:1px solid var(--p-line);position:relative;overflow:hidden}
+.phone.bento{--p-paper:var(--b-paper);--p-card:var(--b-card);--p-ink:var(--b-ink);--p-ink2:var(--b-ink2);--p-ink3:var(--b-ink3);--p-line:var(--b-line);
+  --p-btn:var(--b-ink);--p-on-btn:var(--b-paper);--p-soft:var(--b-lilac);--p-on-soft:#17171C;--p-warn:#17171C;--p-warn-soft:var(--b-coral)}
+.screen{height:100%;overflow-y:auto;padding:20px 20px 128px;display:flex;flex-direction:column;gap:20px;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.top{display:flex;justify-content:space-between;align-items:center}
+.date{font-size:14px;color:var(--p-ink3)}
+.greet{font-weight:400;font-size:32px;line-height:1.1;margin:2px 0 0}
+.tide .greet{font-family:var(--display)}
+.bento .greet{font-family:var(--bdisp);font-weight:700;font-size:30px;letter-spacing:-.01em}
+.icobtn{width:48px;height:48px;border-radius:24px;display:grid;place-items:center;background:var(--p-card);border:1px solid var(--p-line);position:relative;transition:transform 100ms}
+.icobtn:active,.cta:active,.nav button:active,.chip:active{transform:scale(.97)}
+.icobtn .badge{position:absolute;top:11px;right:12px;width:8px;height:8px;border-radius:50%;background:#E0763A}
+.sec{display:flex;justify-content:space-between;align-items:baseline}
+.sec h3{font-size:18px;font-weight:600;margin:0}
+.sec span{font-size:14px;color:var(--p-ink3)}
+.row{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 4px}
+.row .ic{width:48px;height:48px;border-radius:16px;background:var(--p-soft);color:var(--p-on-soft);display:grid;place-items:center;flex:none}
+.row .tx{flex:1;min-width:0}
+.row .nm{font-weight:500}
+.row .mt{font-size:12px;color:var(--p-ink3)}
+.row .am{font-weight:600;font-variant-numeric:tabular-nums}
+.row.new{animation:rise 450ms cubic-bezier(.2,.7,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.guess{min-height:32px;margin-top:4px;padding:0 12px;border-radius:16px;border:1px dashed var(--p-ink2);color:var(--p-ink2);font-size:12px;font-weight:500}
+.cta{min-height:48px;padding:0 16px;border-radius:24px;background:var(--p-btn);color:var(--p-on-btn);font-weight:600;transition:transform 100ms}
+
+/* A: Tide */
+.tide .hero{display:flex;flex-direction:column;align-items:center;gap:12px}
+.tw{position:relative;width:232px;height:232px}
+.tw svg{width:100%;height:100%;display:block}
+.ringline{fill:none;stroke:var(--line);stroke-width:1.5}
+.lvl{transition:transform 1000ms cubic-bezier(.2,.7,.2,1)}
+.wave1{fill:var(--water);opacity:.55;animation:drift 9s linear infinite}
+.wave2{fill:var(--water2);opacity:.45;animation:drift 6s linear infinite reverse}
+@keyframes drift{to{transform:translateX(-220px)}}
+.paceline{stroke:var(--ink);stroke-width:1.25;stroke-dasharray:4 5;opacity:.55;transition:all 1000ms cubic-bezier(.2,.7,.2,1)}
+.tw .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.amount{font-family:var(--display);font-size:56px;line-height:1;font-variant-numeric:tabular-nums}
+.sub{font-size:14px;color:var(--ink2);margin-top:4px}
+.status{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 14px;border-radius:16px;background:var(--accent-soft);color:var(--accent);font-weight:500;font-variant-numeric:tabular-nums}
+.status[data-s="over"]{background:var(--warn-soft);color:var(--warn)}
+.status i{width:16px;border-top:1.5px dashed currentColor}
+.facts{font-size:14px;color:var(--ink3);font-variant-numeric:tabular-nums;margin-top:-4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.wk{display:flex;gap:8px;height:84px}
+.wk .c{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.wk .bw{flex:1;width:100%;display:flex;align-items:flex-end}
+.wk i{display:block;width:100%;border-radius:8px;background:var(--accent-soft)}
+.wk .t i{background:var(--accent);transition:height 900ms cubic-bezier(.2,.7,.2,1)}
+.wk span{font-size:12px;color:var(--ink3)}
+.wk .t span{color:var(--ink);font-weight:600}
+.mrow{display:flex;justify-content:space-between;font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.mrow b{font-weight:600;color:var(--ink)}
+.track{height:8px;border-radius:4px;background:var(--accent-soft);overflow:hidden}
+.track i{display:block;height:100%;width:58%;background:var(--accent);border-radius:4px}
+.nudge{display:flex;align-items:center;gap:12px;background:var(--warn-soft);color:var(--warn);border-radius:20px;padding:12px 12px 12px 16px;min-height:64px}
+.nudge .t{flex:1;font-weight:500;line-height:1.3}
+.nudge .t span{display:block;font-weight:400;font-size:12px}
+.nudge .cta{background:var(--warn);color:var(--warn-soft)}
+.nudge.done{background:var(--accent-soft);color:var(--accent)}
+.nudge.done .cta{display:none}
+.learn{display:flex;align-items:center;gap:12px;color:var(--ink2);padding:0 4px}
+.learn svg{color:var(--accent)}
+.tide .nav{position:absolute;left:16px;right:16px;bottom:16px;height:72px;border-radius:36px;background:var(--card);border:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:0 6px}
+.tide .nav button{height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--ink3);border-radius:28px;transition:transform 100ms}
+.tide .nav button[aria-current="page"]{color:var(--accent);font-weight:600}
+.tide .nav .add{width:56px;height:56px;border-radius:28px;background:var(--accent);color:var(--on-accent);margin:0 auto}
+
+/* C: Bento */
+.bento .screen{gap:12px;padding-top:20px}
+.bento .top{margin-bottom:8px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{border-radius:28px;padding:16px;color:var(--b-tile);display:flex;flex-direction:column;gap:6px;min-width:0}
+.tile.w{grid-column:span 2}
+.tile .lb{font-size:14px;font-weight:500}
+.t-lime{background:var(--b-lime)}.t-coral{background:var(--b-coral)}.t-sky{background:var(--b-sky)}.t-lilac{background:var(--b-lilac)}
+.big{font-family:var(--bdisp);font-weight:800;font-size:56px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.mid-n{font-family:var(--bdisp);font-weight:800;font-size:32px;line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pills{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;height:32px;margin-top:8px}
+.pills i{border-radius:6px;background:rgba(23,23,28,.14);transition:background 300ms}
+.pills i.on{background:var(--b-tile)}
+.tile .small{font-size:12px;font-variant-numeric:tabular-nums}
+.av{display:flex;margin:2px 0 4px}
+.av span{width:32px;height:32px;border-radius:50%;background:var(--b-tile);color:var(--b-coral);display:grid;place-items:center;border:2px solid var(--b-coral);margin-left:-8px}
+.av span:first-child{margin-left:0}
+.av svg{width:16px;height:16px}
+.tile .cta{background:var(--b-tile);color:#fff;min-height:48px;margin-top:auto}
+.t-coral.done{background:var(--b-lime)}
+.t-coral.done .cta,.t-coral.done .av{display:none}
+.ring{width:72px;height:72px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--bdisp);font-weight:800;font-size:14px}
+.habit{display:flex;align-items:center;gap:12px}
+.habit .hi{width:48px;height:48px;border-radius:16px;background:var(--b-tile);color:var(--b-lilac);display:grid;place-items:center;flex:none}
+.habit .ht{flex:1;font-weight:500;line-height:1.3}
+.habit .ht span{display:block;font-weight:400;font-size:12px}
+.conf{min-height:32px;padding:0 12px;border-radius:16px;background:rgba(23,23,28,.12);font-weight:600;display:inline-flex;align-items:center;font-size:14px}
+.bento .listcard{background:var(--b-card);border-radius:28px;padding:12px 12px 8px;grid-column:span 2}
+.bento .listcard .sec{padding:4px 8px 0}
+.bento .row .ic{border-radius:50%;background:var(--b-lime);color:#17171C}
+.bento .guess{border-color:var(--b-ink2)}
+.bento .nav{position:absolute;left:16px;right:16px;bottom:16px;height:72px;border-radius:36px;background:#23232B;border:1px solid rgba(255,255,255,.08);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:0 6px}
+.bento .nav button{height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:#CFCFD8;border-radius:28px;transition:transform 100ms}
+.bento .nav button[aria-current="page"]{color:#D9F36A;font-weight:600}
+.bento .nav .add{width:56px;height:56px;border-radius:28px;background:#D9F36A;color:#17171C;margin:0 auto}
+
+/* capture sheet, shared */
+.scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;visibility:hidden;transition:opacity 220ms,visibility 0s 220ms}
+.sheet{position:absolute;left:12px;right:12px;bottom:12px;background:var(--p-card);border-radius:28px;padding:16px 16px 20px;display:flex;flex-direction:column;gap:16px;transform:translateY(110%);visibility:hidden;transition:transform 320ms cubic-bezier(.2,.7,.2,1),visibility 0s 320ms;border:1px solid var(--p-line)}
+.bento .sheet{border-radius:36px}
+.open .scrim{opacity:1;visibility:visible;transition:opacity 220ms}
+.open .sheet{transform:none;visibility:visible;transition:transform 320ms cubic-bezier(.2,.7,.2,1)}
+.grip{width:36px;height:4px;border-radius:2px;background:var(--p-line);margin:-4px auto 0}
+.sh-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--p-ink3)}
+.later{min-height:48px;padding:0 8px;color:var(--p-ink2);font-weight:500;font-size:14px}
+.sh-main{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.sh-main .nm{font-size:18px;font-weight:600}
+.sh-main .src{font-size:12px;color:var(--p-ink3)}
+.sh-amt{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
+.tide .sh-amt{font-family:var(--display)}
+.bento .sh-amt{font-family:var(--bdisp);font-weight:800;letter-spacing:-.03em}
+.amt-in{width:150px;min-height:56px;border-radius:16px;border:1px solid var(--p-line);background:var(--p-paper);color:var(--p-ink);font-size:28px;padding:0 12px;text-align:right}
+.why{background:var(--p-soft);color:var(--p-on-soft);border-radius:16px;padding:10px 14px;font-size:14px;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:48px;padding:0 16px;border-radius:24px;border:1px solid var(--p-line);background:var(--p-paper);font-weight:500;transition:transform 100ms}
+.chip[aria-pressed="true"]{background:var(--p-ink);color:var(--p-paper);border-color:transparent}
+.save{min-height:56px;border-radius:28px;background:var(--p-btn);color:var(--p-on-btn);font-weight:600;font-size:16px;transition:transform 100ms}
+.save:active{transform:scale(.98)}
+.err{color:var(--p-warn);font-size:12px;margin-top:-8px}
+.bento .err{color:var(--p-ink)}
+.timer{height:3px;border-radius:2px;background:var(--p-line);overflow:hidden;margin-top:-6px}
+.timer i{display:block;height:100%;background:var(--p-ink);transform-origin:left}
+.open .timer i{animation:run 20s linear forwards}
+@keyframes run{to{transform:scaleX(0)}}
+.toast{position:absolute;left:24px;right:24px;bottom:100px;background:var(--p-ink);color:var(--p-paper);border-radius:16px;padding:12px 16px;font-weight:500;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity 200ms,transform 200ms}
+.toast.on{opacity:1;transform:none}
+@media (max-width:480px){.phone{border-radius:28px;height:760px}.screen{padding-inline:16px}}
+@media (prefers-reduced-motion:reduce){.wave1,.wave2,.open .timer i,.row.new{animation:none}.lvl,.paceline,.sheet,.scrim,.toast,.wk .t i,.pills i{transition:none}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12h.01"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/></symbol>
+<symbol id="food" viewBox="0 0 24 24"><path d="M7 3v7M5 3v4a2 2 0 0 0 4 0V3M7 10v11"/><path d="M17 3c-2 2-3 5-3 8h3v10"/></symbol>
+<symbol id="train" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l2-4M15 21l-2-4"/></symbol>
+<symbol id="cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11l2-8H6"/></symbol>
+<symbol id="bill" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
+<symbol id="msg" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+</defs></svg>
+
+<div class="stage">
+  <div class="bar">
+    <button class="pillbtn main" id="sim" type="button"><svg class="i"><use href="#msg"/></svg>Simulate a bank SMS</button>
+    <button class="pillbtn" id="theme" type="button" aria-pressed="false">Dark mode</button>
+  </div>
+
+  <div class="col">
+    <h2>A+ Tide<span>Calm, quiet, and now it knows your pace.</span></h2>
+    <div class="phone tide">
+      <div class="screen">
+        <div class="top">
+          <div><div class="date">Monday, 23 Nov</div><h1 class="greet">Good afternoon</h1></div>
+          <button class="icobtn" type="button" aria-label="Notifications, 1 new"><svg class="i"><use href="#bell"/></svg><span class="badge"></span></button>
+        </div>
+        <section class="hero" aria-label="Today's allowance">
+          <div class="tw">
+            <svg viewBox="0 0 220 220" role="img" aria-label="Water level showing how much of today's allowance is left, with a dashed line for your pace">
+              <defs><clipPath class="cp"><circle cx="110" cy="110" r="104"/></clipPath></defs>
+              <g clip-path="url(#tclip)"></g>
+              <g class="clipped"><g class="lvl js-lvl" style="transform:translateY(60px)">
+                <path class="wave2" d="M0 14Q27.5 2 55 14T110 14T165 14T220 14T275 14T330 14T385 14T440 14V260H0Z"/>
+                <path class="wave1" d="M0 12Q27.5 0 55 12T110 12T165 12T220 12T275 12T330 12T385 12T440 12V260H0Z"/>
+              </g><line class="paceline js-pl" x1="0" x2="220" y1="100" y2="100"/></g>
+              <circle class="ringline" cx="110" cy="110" r="104"/>
+            </svg>
+            <div class="mid"><div class="amount js-left">₹1,190</div><div class="sub">left to spend today</div></div>
+          </div>
+          <div class="status js-status" data-s="ok"><i></i><span class="js-pace">₹153 under your pace</span></div>
+          <div class="facts js-facts">₹510 spent of ₹1,700</div>
+        </section>
+        <div class="card">
+          <div class="sec"><h3>Last 7 days</h3><span>Daily limit ₹1,700</span></div>
+          <div class="wk" role="img" aria-label="Spending over the last seven days, today is the last bar">
+            <div class="c"><div class="bw"><i style="height:71%"></i></div><span>T</span></div>
+            <div class="c"><div class="bw"><i style="height:58%"></i></div><span>W</span></div>
+            <div class="c"><div class="bw"><i style="height:85%"></i></div><span>T</span></div>
+            <div class="c"><div class="bw"><i style="height:48%"></i></div><span>F</span></div>
+            <div class="c"><div class="bw"><i style="height:96%"></i></div><span>S</span></div>
+            <div class="c"><div class="bw"><i style="height:44%"></i></div><span>S</span></div>
+            <div class="c t"><div class="bw"><i class="js-todaybar" style="height:30%"></i></div><span>Today</span></div>
+          </div>
+          <div class="mrow"><span>November</span><span><b>₹14,300</b> left · 7 days to go</span></div>
+          <div class="track"><i></i></div>
+        </div>
+        <div class="nudge js-nudge">
+          <svg class="i"><use href="#spark"/></svg>
+          <div class="t js-nudge-t">3 payments to tag<span>Takes about ten seconds</span></div>
+          <button class="cta js-review" type="button">Review</button>
+        </div>
+        <div class="learn"><svg class="i"><use href="#spark"/></svg><span>Learned: weekday lunch, about ₹150 around 1 pm</span></div>
+        <section>
+          <div class="sec"><h3>Today</h3><span>See all</span></div>
+          <div class="js-list" style="margin-top:8px">
+            <div class="row"><div class="ic"><svg class="i"><use href="#train"/></svg></div><div class="tx"><div class="nm">Metro card</div><div class="mt">Transport · 9:02 am</div></div><div class="am">₹200</div></div>
+            <div class="row"><div class="ic"><svg class="i"><use href="#food"/></svg></div><div class="tx"><div class="nm">Zomato</div><div class="mt js-zm">Needs a category · 11:05 am</div><button class="guess zbtn" type="button">Is this Food?</button></div><div class="am">₹310</div></div>
+          </div>
+        </section>
+      </div>
+      <nav class="nav" aria-label="Main">
+        <button type="button" aria-current="page"><svg class="i"><use href="#home"/></svg>Home</button>
+        <button type="button"><svg class="i"><use href="#list"/></svg>Activity</button>
+        <button type="button" class="add" aria-label="Add expense"><svg class="i"><use href="#plus"/></svg></button>
+        <button type="button"><svg class="i"><use href="#target"/></svg>Budgets</button>
+        <button type="button"><svg class="i"><use href="#chart"/></svg>Insights</button>
+      </nav>
+      <div class="toast" role="status" aria-live="polite"></div>
+      <div class="slot"></div>
+    </div>
+    <ul class="chg">
+      <li>A dashed pace line shows where the water should be by this time of day</li>
+      <li>A plain status says if you're under, on, or over pace</li>
+      <li>Seven-day rhythm with today's bar filling live</li>
+      <li>The learned habit shows up on Home</li>
+    </ul>
+  </div>
+
+  <div class="col">
+    <h2>C+ Bento<span>Playful tiles, each one with a single job.</span></h2>
+    <div class="phone bento">
+      <div class="screen">
+        <div class="top">
+          <div><div class="date">Monday, 23 Nov</div><h1 class="greet">Good afternoon</h1></div>
+          <button class="icobtn" type="button" aria-label="Notifications, 1 new"><svg class="i"><use href="#bell"/></svg><span class="badge"></span></button>
+        </div>
+        <div class="tiles">
+          <section class="tile t-lime w" aria-label="Today's allowance">
+            <div class="lb">Left today</div>
+            <div class="big js-left">₹1,190</div>
+            <div class="small"><span class="js-facts">₹510 spent of ₹1,700</span> · <b class="js-pace">₹153 under your pace</b></div>
+            <div class="pills js-pills" role="img" aria-label="Twenty-segment meter of today's allowance left"></div>
+          </section>
+          <section class="tile t-coral js-tile-tag" aria-label="Payments to tag">
+            <div class="lb js-tagtxt">To tag</div>
+            <div class="mid-n js-tagnum">3</div>
+            <div class="av" aria-hidden="true"><span><svg class="i"><use href="#food"/></svg></span><span><svg class="i"><use href="#cart"/></svg></span><span><svg class="i"><use href="#train"/></svg></span></div>
+            <button class="cta js-review" type="button">Review</button>
+          </section>
+          <section class="tile t-sky" aria-label="Month budget">
+            <div class="lb">November</div>
+            <div class="ring"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="29" fill="none" stroke="rgba(23,23,28,.16)" stroke-width="9"/><circle cx="36" cy="36" r="29" fill="none" stroke="#17171C" stroke-width="9" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="76.5"/></svg><b>42%</b></div>
+            <div class="small"><b>₹14,300</b> left · 7 days</div>
+          </section>
+          <section class="tile t-lilac w" aria-label="Learned habit">
+            <div class="habit"><div class="hi"><svg class="i"><use href="#spark"/></svg></div><div class="ht">Weekday lunch<span>About ₹150 around 1 pm</span></div><span class="conf">94%</span></div>
+          </section>
+          <section class="listcard">
+            <div class="sec"><h3>Today</h3><span>See all</span></div>
+            <div class="js-list">
+              <div class="row"><div class="ic"><svg class="i"><use href="#train"/></svg></div><div class="tx"><div class="nm">Metro card</div><div class="mt">Transport · 9:02 am</div></div><div class="am">₹200</div></div>
+              <div class="row"><div class="ic"><svg class="i"><use href="#food"/></svg></div><div class="tx"><div class="nm">Zomato</div><div class="mt js-zm">Needs a category · 11:05 am</div><button class="guess zbtn" type="button">Is this Food?</button></div><div class="am">₹310</div></div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Main">
+        <button type="button" aria-current="page"><svg class="i"><use href="#home"/></svg>Home</button>
+        <button type="button"><svg class="i"><use href="#list"/></svg>Activity</button>
+        <button type="button" class="add" aria-label="Add expense"><svg class="i"><use href="#plus"/></svg></button>
+        <button type="button"><svg class="i"><use href="#target"/></svg>Budgets</button>
+        <button type="button"><svg class="i"><use href="#chart"/></svg>Insights</button>
+      </nav>
+      <div class="toast" role="status" aria-live="polite"></div>
+      <div class="slot"></div>
+    </div>
+    <ul class="chg">
+      <li>Today's allowance is a 20-segment meter that drains as you spend</li>
+      <li>Every tile has one number and one job, so the screen scans in a second</li>
+      <li>Colour carries meaning: lime is today, coral needs you, sky is the month, lilac is learning</li>
+      <li>Tagging tile turns lime when you're all caught up</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+var BUDGET=1700, spent=510, tags=3, ELAPSED=.39;
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var q=function(r,s){return r.querySelector(s)};
+var fmt=function(n){return '₹'+n.toLocaleString('en-IN')};
+var ICON={Food:'food',Groceries:'cart',Transport:'train',Bills:'bill'};
+var SHEET='<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Tag this payment" aria-modal="true"><div class="grip"></div>'
++'<div class="sh-top"><span class="js-src"><svg class="i" style="width:16px;height:16px;vertical-align:-3px"><use href="#msg"/></svg> HDFC · 1:14 pm</span><button class="later" type="button">Later</button></div>'
++'<div class="sh-main"><div><div class="nm js-nm">Swiggy</div><div class="src js-sub">Paid by UPI</div></div><div class="sh-amt js-amt">₹142</div><input class="amt-in" inputmode="numeric" placeholder="₹ 0" aria-label="Amount in rupees" hidden></div>'
++'<div class="err" hidden>Enter an amount first</div><div class="why">Looks like Food. You usually pay for lunch around now.</div>'
++'<div class="chips" role="group" aria-label="Category"><button class="chip" type="button" aria-pressed="true" data-c="Food">Food</button><button class="chip" type="button" aria-pressed="false" data-c="Groceries">Groceries</button><button class="chip" type="button" aria-pressed="false" data-c="Transport">Transport</button><button class="chip" type="button" aria-pressed="false" data-c="Bills">Bills</button></div>'
++'<button class="save" type="button">Save as Food</button><div class="timer" aria-hidden="true"><i></i></div></div>';
+
+(function init(){
+  $$('.slot').forEach(function(s){s.innerHTML=SHEET});
+  var cp=document.createElementNS('http://www.w3.org/2000/svg','clipPath');
+  $$('.tw svg').forEach(function(svg){
+    svg.querySelector('defs').innerHTML='<clipPath id="tclip"><circle cx="110" cy="110" r="104"/></clipPath>';
+    svg.querySelector('.clipped').setAttribute('clip-path','url(#tclip)');
+    var e=svg.querySelector('g[clip-path]:not(.clipped)'); if(e) e.remove();
+  });
+  $$('.js-pills').forEach(function(p){for(var i=0;i<20;i++){p.appendChild(document.createElement('i'))}});
+})();
+
+function render(){
+  var left=Math.max(BUDGET-spent,0), lv=left/BUDGET, y=8+204*(1-lv);
+  var expected=Math.round(ELAPSED*BUDGET), diff=expected-spent, st='ok', txt;
+  if(diff>25){txt=fmt(diff)+' under your pace'} else if(diff<-25){txt=fmt(-diff)+' over your pace';st='over'} else {txt='Right on pace'}
+  $$('.js-left').forEach(function(e){e.textContent=fmt(left)});
+  $$('.js-facts').forEach(function(e){e.textContent=fmt(spent)+' spent of '+fmt(BUDGET)});
+  $$('.js-pace').forEach(function(e){e.textContent=txt});
+  $$('.js-status').forEach(function(e){e.dataset.s=st});
+  $$('.js-lvl').forEach(function(e){e.style.transform='translateY('+(y-12)+'px)'});
+  var py=8+204*ELAPSED; $$('.js-pl').forEach(function(l){l.setAttribute('y1',py);l.setAttribute('y2',py)});
+  $$('.js-todaybar').forEach(function(b){b.style.height=Math.min(spent/BUDGET,1)*100+'%'});
+  var on=Math.round(left/BUDGET*20);
+  $$('.js-pills').forEach(function(p){$$('i',p).forEach(function(c,i){c.classList.toggle('on',i<on)})});
+  $$('.js-nudge').forEach(function(n){
+    if(tags>0){n.className='nudge js-nudge';q(n,'.js-nudge-t').innerHTML=tags+(tags===1?' payment':' payments')+' to tag<span>Takes about ten seconds</span>'}
+    else{n.className='nudge js-nudge done';q(n,'.js-nudge-t').innerHTML='All caught up<span>Nothing waiting for a category</span>'}
+  });
+  $$('.js-tile-tag').forEach(function(t){
+    t.classList.toggle('done',tags===0);
+    q(t,'.js-tagnum').textContent=tags>0?tags:'All caught up';
+    q(t,'.js-tagtxt').textContent=tags>0?(tags===1?'To tag':'To tag'):'Nothing waiting';
+  });
+}
+function toast(m){$$('.toast').forEach(function(t){t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},4000)})}
+function setCat(p,c){p.dataset.cat=c;$$('.chip',p).forEach(function(b){b.setAttribute('aria-pressed',b.dataset.c===c?'true':'false')});q(p,'.save').textContent='Save as '+c}
+function closeSheet(p){p.classList.remove('open');clearTimeout(p._t)}
+function closeAll(){$$('.phone').forEach(closeSheet)}
+function openSheet(p,m,focus){
+  var cap=m==='capture';p.dataset.mode=m;
+  q(p,'.js-src').hidden=!cap;q(p,'.why').hidden=!cap;q(p,'.js-amt').hidden=!cap;
+  q(p,'.amt-in').hidden=cap;q(p,'.err').hidden=true;q(p,'.amt-in').value='';
+  q(p,'.js-nm').textContent=cap?'Swiggy':'Add an expense';
+  q(p,'.js-sub').textContent=cap?'Paid by UPI':'Enter what you spent';
+  setCat(p,'Food');
+  p.classList.remove('open');void p.offsetWidth;p.classList.add('open');
+  clearTimeout(p._t);if(cap){p._t=setTimeout(function(){closeSheet(p)},20000)}
+  if(focus){setTimeout(function(){(cap?q(p,'.save'):q(p,'.amt-in')).focus({preventScroll:true})},340)}
+}
+function addRow(list,name,c,amt,time){
+  var r=document.createElement('div');r.className='row new';
+  r.innerHTML='<div class="ic"><svg class="i"><use href="#'+ICON[c]+'"/></svg></div><div class="tx"><div class="nm"></div><div class="mt"></div></div><div class="am"></div>';
+  q(r,'.nm').textContent=name;q(r,'.mt').textContent=c+' · '+time;q(r,'.am').textContent=fmt(amt);
+  list.insertBefore(r,list.firstChild);
+}
+document.addEventListener('click',function(e){
+  var t=e.target,p=t.closest('.phone');
+  if(t.closest('#sim')){$$('.phone').forEach(function(x,i){openSheet(x,'capture',i===0)});return}
+  if(t.closest('#theme')){
+    var dark=$('theme').getAttribute('aria-pressed')!=='true';
+    document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+    $('theme').setAttribute('aria-pressed',dark?'true':'false');
+    $('theme').textContent=dark?'Light mode':'Dark mode';return}
+  if(!p)return;
+  if(t.closest('.add')){openSheet(p,'manual',true);return}
+  if(t.classList.contains('scrim')){closeAll();return}
+  if(t.closest('.later')){closeAll();tags++;render();toast('Saved to your review list');return}
+  var ch=t.closest('.chip');if(ch){setCat(p,ch.dataset.c);return}
+  if(t.closest('.save')){
+    var manual=p.dataset.mode==='manual',amt=142,name='Swiggy',time='1:14 pm',cat=p.dataset.cat||'Food';
+    if(manual){amt=parseInt(q(p,'.amt-in').value.replace(/[^0-9]/g,''),10);name='Cash expense';time='Just now';
+      if(!amt){q(p,'.err').hidden=false;q(p,'.amt-in').focus();return}}
+    spent+=amt;$$('.js-list').forEach(function(l){addRow(l,name,cat,amt,time)});
+    closeAll();render();toast(manual?'Saved to '+cat:'Saved to '+cat+'. Your lunch habit got stronger.');return}
+  if(t.closest('.zbtn')){
+    $$('.js-zm').forEach(function(m){m.textContent='Food · 11:05 am'});$$('.zbtn').forEach(function(b){b.remove()});
+    tags=Math.max(tags-1,0);render();toast('Zomato saved to Food');return}
+  if(t.closest('.js-review')){var z=q(p,'.zbtn');if(z){z.scrollIntoView({behavior:'smooth',block:'center'})}}
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAll()});
+function $(id){return document.getElementById(id)}
+render();
+</script>

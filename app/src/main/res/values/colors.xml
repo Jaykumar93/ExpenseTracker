@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tide_paper">#F3F7F5</color>
+    <color name="tide_accent">#2C7A73</color>
+    <color name="tide_icon_bg">#2C7A73</color>
+</resources>

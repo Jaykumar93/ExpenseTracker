@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tide</string>
+    <string name="tile_add_expense">Add expense</string>
+    <string name="shortcut_add_short">Add expense</string>
+    <string name="shortcut_add_long">Add an expense</string>
+    <string name="shortcut_review_short">Review</string>
+    <string name="shortcut_review_long">Review untagged payments</string>
+    <string name="shortcut_budgets_short">Budgets</string>
+    <string name="shortcut_budgets_long">Open budgets</string>
+    <string name="widget_today_desc">Shows how much of today is left</string>
+    <string name="widget_quick_add_desc">Add an expense in one tap</string>
+    <string name="widget_budgets_desc">Category limits at a glance</string>
+</resources>

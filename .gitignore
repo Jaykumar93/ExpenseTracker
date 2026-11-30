@@ -1,0 +1,23 @@
+# Android / Gradle
+.gradle/
+build/
+*.iml
+.idea/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+# Signing and secrets
+*.jks
+*.keystore
+keystore.properties
+# Private test data (real bank messages) must never be committed
+app/src/test/resources/private/
+**/private-corpus/
+# OS
+.DS_Store
+Thumbs.db
+# Design backups
+design/src_backup_v1/
