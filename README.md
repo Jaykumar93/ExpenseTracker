@@ -7,7 +7,7 @@ A personal expense tracker for Android that notices your payments instead of mak
 - **Design:** the "Tide" direction: a water-level gauge shows how much of today is left. Open `design/tide-app.html` in a browser to click through every screen.
 
 ## Status
-Code is written and compiles. It has not been run on a phone yet. See `docs/HANDOFF.md` for exactly where things stand.
+Code is written, the debug APK builds, and all 108 unit tests pass. It has not been run on a phone yet. See `docs/HANDOFF.md` for exactly where things stand.
 
 ## Start here
 1. `CLAUDE.md` (rules), `docs/HANDOFF.md` (status and setup on a new laptop)

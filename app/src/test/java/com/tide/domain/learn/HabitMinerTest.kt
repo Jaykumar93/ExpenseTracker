@@ -12,8 +12,8 @@ class HabitMinerTest {
     // Weekdays in November 2026: 2 to 6 and 9 to 13.
     private val weekdayDates = listOf(2, 3, 4, 5, 6, 9, 10, 11, 12, 13)
 
-    private fun lunch(day: Int, minute: Int, rupees: Long, merchant: String = "Cafe $day") =
-        Sample(merchant, "Food", TestTime.at(2026, 11, day, 13, minute), rupees * 100)
+    private fun lunch(day: Int, minute: Int, rupees: Int, merchant: String = "Cafe $day") =
+        Sample(merchant, "Food", TestTime.at(2026, 11, day, 13, minute), rupees * 100L)
 
     @Test fun findsWeekdayLunchHabit() {
         val history = weekdayDates.mapIndexed { i, d -> lunch(d, (i * 3) % 30, 100 + i * 8) }

@@ -59,7 +59,7 @@ class CategorySuggesterTest {
 
     @Test fun habitMatchFindsWeekdayLunch() {
         // Eight weekday lunches at different places, all Food, around 13:00 and 150 rupees.
-        val history = (1..8).map { sample("Place $it", "Food", daysAgo = it + (it / 5) * 2, hour = 13, amountRupees = 140 + it) }
+        val history = (1..8).map { sample("Place $it", "Food", daysAgo = it + (it / 5) * 2, hour = 13, amountRupees = (140 + it).toLong()) }
         val s = suggester.suggest("Brand New Cafe", 14_000, now, emptyList(), history, zone)!!
         assertEquals("Food", s.category)
         assertEquals("Weekday lunch", s.habitName)

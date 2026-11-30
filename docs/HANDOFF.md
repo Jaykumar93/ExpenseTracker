@@ -9,14 +9,16 @@ Read `CLAUDE.md`, then this file, then `DECISIONS.md`. Last updated 2026-11-30.
 | Plan | Approved. `docs/BUILD_PLAN.md`. |
 | Code | **Written, never run on a device.** 89 Kotlin files (about 9,300 lines) and 108 unit tests across `app/src/main` and `app/src/test`. |
 | Compile | Kotlin compiled with **zero errors** on the first full run (2026-11-23, Windows work laptop, JDK 21, Gradle 9.9.2, AGP 9.5.2, Kotlin 2.4.21). |
-| APK and unit tests | The first `assembleDebug` failed only because the libraries need `compileSdk` 37.1; this is fixed in `app/build.gradle.kts`. See "Build status" below for the latest result. |
+| APK and unit tests | `:app:assembleDebug` succeeds (debug APK about 18.7 MB) and **all 108 unit tests pass** (2026-11-30). The libraries need `compileSdk` 37.1, set in `app/build.gradle.kts`. |
 | On a phone | **Not tested.** The phone could not be connected to the work laptop. Everything device-specific is still unproven (see Pending decisions). |
 | Emulator | Not set up. The system-image download was interrupted. Optional. |
 
 ### Build status
 Update this block whenever you build.
-- Last known good: Kotlin compile (`:app:compileDebugKotlin`) passed.
-- Last full build result: see the end of this file under "Latest build log".
+- **2026-11-30, Windows work laptop (JDK 21, Gradle 9.9.2, AGP 9.5.2, Kotlin 2.4.21, SDK platform 37.1): `:app:assembleDebug` and `:app:testDebugUnitTest` both BUILD SUCCESSFUL.**
+- Unit tests: 108 run, 0 failed (parsers 36, deduper 15, merchant normalizer 13, money maths 13, category suggester 10, export 9, habit miner 7, capture labels 5).
+- Not verified: instrumented tests (none written yet), anything on a device or emulator.
+- First-run fixes needed: raise `compileSdk` to 37.1, and two test helpers passed `Int` where `Long` was expected (`CategorySuggesterTest`, `HabitMinerTest`). No production code needed changes.
 
 ## What is in the repo
 ```
@@ -87,4 +89,4 @@ Open the repo folder in Claude Code and say: "Read CLAUDE.md and docs/HANDOFF.md
 - Everything stays on the phone. No server.
 
 ## Latest build log
-(Filled in after each build.)
+- 2026-11-30: BUILD SUCCESSFUL for `assembleDebug` and `testDebugUnitTest` (108 tests passed). Add a line here after each build on the new laptop.

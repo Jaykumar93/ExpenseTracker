@@ -33,4 +33,4 @@ Needs a JDK 17 or newer, Android SDK platform 37.1 and a `local.properties` with
 - Keep the docs in sync with the work: a change that affects a decision, the structure, a shared signature or the design updates the matching file in the same session. Update "Build status" in HANDOFF.md after each build.
 
 ## State in one line
-Code written and compiled; unit tests and device testing are the next verification steps (see HANDOFF.md).
+Code written; debug APK builds; 108 unit tests pass; device testing is the next verification step (see HANDOFF.md).
