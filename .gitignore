@@ -24,3 +24,6 @@ design/src_backup_v1/
 
 # Kotlin compiler session files
 .kotlin/
+
+# The shared release APK is kept on purpose (see README)
+!downloads/*.apk

@@ -182,3 +182,11 @@ Date 2026-12-01. A payment can cover several days (a monthly bill, a big grocery
 - `Txn.countedIn(from, to)` gives the part of your share that falls in a period. Leftover paise go to the earliest days so the parts always add up. The daily gauge, week strip, widgets, Budgets and the monthly total use it.
 - Insights charts and the heatmap, and the budget-limit notifications (a SQL sum), still count the payment on the day it was paid.
 
+## D-31 The repo is public and the shared APK lives in it
+Date 2026-12-01. This changes the "private repository" part of D-25: GitHub shows the repo as public.
+- The release APK is kept in `downloads/` (with `SHA256SUMS.txt`) and linked from the README. `.gitignore` allows `downloads/*.apk` and ignores every other APK.
+- The APK is signed with the debug key so the registered Google sign-in fingerprint still matches. A private release key replaces this before any wider release; it needs its own Android OAuth client (docs/GOOGLE_SIGNIN.md).
+- Everything public is either placeholder data (design screenshots, promo video) or the GitHub no-reply identity. `local.properties` (SDK path, Google client ID) stays git-ignored.
+- Each new APK adds about 14 MB to git history. Moving downloads to GitHub Releases would avoid that and give a download count.
+- The release build skips the `lintVitalAnalyzeRelease` check on this 8 GB machine (it runs out of memory). Run it on a machine with more memory before a wider release.
+
