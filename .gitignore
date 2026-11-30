@@ -21,3 +21,6 @@ app/src/test/resources/private/
 Thumbs.db
 # Design backups
 design/src_backup_v1/
+
+# Kotlin compiler session files
+.kotlin/
