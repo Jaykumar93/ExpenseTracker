@@ -142,6 +142,18 @@ fun HomeScreen(
                     "${Money.format(state.spentTodayPaise)} spent of ${Money.format(state.dayBudgetPaise)}",
                     style = TideText.bodyText, color = c.ink3,
                 )
+                if (state.carryOn) {
+                    val carry = state.carryPaise
+                    Text(
+                        when {
+                            carry > 0 -> "Includes ${Money.format(carry)} carried over from earlier days"
+                            carry < 0 -> "${Money.format(-carry)} less today because of earlier overspending"
+                            else -> "Nothing carried over so far this month"
+                        },
+                        style = TideText.meta, color = if (carry < 0) c.warn else c.ink3,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                }
             }
         }
 
@@ -290,11 +302,11 @@ private fun HomeHeader(greeting: String, dateLine: String, hasToTag: Boolean, on
 @Composable
 private fun WeekCard(state: HomeUiState) {
     val c = Tide.colors
-    val summary = "Spending over the last seven days. Today ${Money.format(state.spentTodayPaise)} of ${Money.format(state.dayBudgetPaise)}."
+    val summary = "Spending over the last seven days. Today ${Money.format(state.spentTodayPaise)} of ${Money.format(state.baseBudgetPaise)}."
     TideCard {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Last 7 days", style = TideText.section, color = c.ink)
-            Text("Daily limit ${Money.format(state.dayBudgetPaise)}", style = TideText.meta, color = c.ink3)
+            Text("Daily limit ${Money.format(state.baseBudgetPaise)}", style = TideText.meta, color = c.ink3)
         }
         Row(
             Modifier.fillMaxWidth().height(84.dp).semantics { contentDescription = summary },

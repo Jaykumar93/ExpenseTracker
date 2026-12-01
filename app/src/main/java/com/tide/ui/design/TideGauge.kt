@@ -11,6 +11,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -101,9 +106,28 @@ fun TideGauge(
             }
             drawCircle(c.line, radius = r, center = center, style = Stroke(width = 1.5f * (w / 220f)))
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(amountText, style = TideText.money56, color = c.ink, textAlign = TextAlign.Center)
-            Text(caption, style = TideText.bodyText, color = c.ink2, textAlign = TextAlign.Center)
+        // Keep the words inside the circle: a fixed inner width, and a smaller amount as it gets longer.
+        // Measure the real text and scale it down until it fits, so any amount stays whole inside the circle.
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val innerWidth = size * 0.66f
+        val availPx = with(density) { innerWidth.toPx() }
+        val amountSize = remember(amountText, availPx) {
+            val base = TideText.money56
+            val natural = measurer.measure(amountText, base, maxLines = 1, softWrap = false).size.width.coerceAtLeast(1)
+            (base.fontSize.value * minOf(1f, availPx * 0.96f / natural)).coerceAtLeast(12f)
+        }
+        Column(
+            Modifier.width(innerWidth),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                amountText,
+                style = TideText.money56.copy(fontSize = amountSize.sp),
+                color = c.ink, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
+            )
+            Text(caption, style = TideText.bodyText, color = c.ink2, textAlign = TextAlign.Center, maxLines = 2)
         }
     }
 }

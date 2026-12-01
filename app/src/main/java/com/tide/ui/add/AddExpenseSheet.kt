@@ -42,7 +42,11 @@ import com.tide.domain.model.Categories
 import com.tide.domain.model.Money
 import com.tide.domain.model.NewExpense
 import com.tide.domain.model.PayMode
+import com.tide.domain.model.Split
+import com.tide.domain.model.SpreadChoice
 import com.tide.domain.repo.TransactionRepository
+import com.tide.ui.capture.SplitRow
+import com.tide.ui.capture.SpreadRow
 import com.tide.ui.common.TideTextField
 import com.tide.ui.design.CtaButton
 import com.tide.ui.design.Segmented
@@ -60,9 +64,11 @@ import kotlinx.coroutines.launch
 class AddExpenseViewModel @Inject constructor(
     private val transactions: TransactionRepository,
 ) : ViewModel() {
-    fun save(expense: NewExpense, onDone: () -> Unit) {
+    fun save(expense: NewExpense, people: Int, spread: SpreadChoice, onDone: () -> Unit) {
         viewModelScope.launch {
-            transactions.addManual(expense)
+            val id = transactions.addManual(expense)
+            Split.equalShare(expense.amountPaise, people)?.let { share -> transactions.setSplit(id, share, false) }
+            spread.resolve(expense.occurredAt)?.let { (start, days) -> transactions.setSpread(id, start, days) }
             onDone()
         }
     }
@@ -84,6 +90,8 @@ fun AddExpenseSheet(initialCategory: String? = null, onDismiss: () -> Unit) {
     var category by rememberSaveable { mutableStateOf(initialCategory ?: "Food") }
     var payIndex by rememberSaveable { mutableIntStateOf(0) }
     var note by rememberSaveable { mutableStateOf("") }
+    var people by rememberSaveable { mutableIntStateOf(1) }
+    var spread by rememberSaveable { mutableStateOf(SpreadChoice.NONE) }
     var showError by remember { mutableStateOf(false) }
     val amountFocus = remember { FocusRequester() }
 
@@ -164,6 +172,12 @@ fun AddExpenseSheet(initialCategory: String? = null, onDismiss: () -> Unit) {
                 Segmented(PAY_LABELS, payIndex, { payIndex = it })
             }
 
+            SplitRow(amountPaise = Money.paise(rupees), people = people, onPeople = { people = it })
+            SpreadRow(
+                totalPaise = Split.equalShare(Money.paise(rupees), people) ?: Money.paise(rupees),
+                choice = spread, onChoice = { spread = it },
+            )
+
             TideTextField(
                 value = note,
                 onValueChange = { note = it },
@@ -191,6 +205,7 @@ fun AddExpenseSheet(initialCategory: String? = null, onDismiss: () -> Unit) {
                             payMode = PAY_MODES[payIndex],
                             occurredAt = System.currentTimeMillis(),
                         ),
+                        people, spread,
                         onDismiss,
                     )
                 }

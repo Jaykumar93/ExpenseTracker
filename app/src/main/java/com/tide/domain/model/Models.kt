@@ -125,6 +125,10 @@ data class Settings(
     val rolloverEnabled: Boolean = true,
     val dayBudgetPaise: Long = 170_000,
     val monthBudgetPaise: Long = 3_400_000,
+    /** Unspent allowance moves to the next day and overspending is taken off it. Off by default. */
+    val carryForwardEnabled: Boolean = false,
+    /** First day (start of day, epoch ms) that counts for carry-forward. Set when it is switched on. */
+    val carryStartMillis: Long = 0L,
     val wakeStartHour: Int = 7,
     val wakeEndHour: Int = 23,
     val onboardingDone: Boolean = false,

@@ -16,7 +16,7 @@ class HabitMinerTest {
         Sample(merchant, "Food", TestTime.at(2026, 11, day, 13, minute), rupees * 100L)
 
     @Test fun findsWeekdayLunchHabit() {
-        val history = weekdayDates.mapIndexed { i, d -> lunch(d, (i * 3) % 30, 100L + i * 8) }
+        val history = weekdayDates.mapIndexed { i, d -> lunch(d, (i * 3) % 30, 100 + i * 8) }
         val habits = miner.mineHabits(history, zone)
         assertEquals(1, habits.size)
         val h = habits.single()

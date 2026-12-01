@@ -47,7 +47,7 @@ Android Studio or `adb install` avoids most of the "Allow restricted settings" f
 | Debug | `.\gradlew.bat :app:assembleDebug` | `app\build\outputs\apk\debug\app-debug.apk` |
 | Release | `.\gradlew.bat :app:assembleRelease` | `app\build\outputs\apk\release\` (the `.apk` in that folder) |
 
-- The app is version 0.2.0 (`versionCode` 2).
+- The app is version 0.3.0 (`versionCode` 3).
 - The **release build is signed with the debug key** for now, so that Google sign-in (set up for that key's SHA-1) keeps working in an APK you hand to friends. It is not debuggable. Minify is off.
 - A private release key is still to do. It will need its own Google **Android** OAuth client (see [GOOGLE_SIGNIN.md](GOOGLE_SIGNIN.md)). Never commit a keystore.
 - Install a release APK over a debug one with `adb install -r`; both use the same key, so the update works.

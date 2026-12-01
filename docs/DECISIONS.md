@@ -190,3 +190,10 @@ Date 2026-12-01. This changes the "private repository" part of D-25: GitHub show
 - Each new APK adds about 14 MB to git history. Moving downloads to GitHub Releases would avoid that and give a download count.
 - The release build skips the `lintVitalAnalyzeRelease` check on this 8 GB machine (it runs out of memory). Run it on a machine with more memory before a wider release.
 
+
+## D-32 Carry-over to the next day is a setting, based on the daily allowance
+Date 2026-12-01. Off by default (Settings, Budget).
+- When on, today's allowance is the daily allowance plus what each finished day left (or minus what it overspent) since the later of the month start and the day it was switched on. Days before it was switched on never count as saved money. Each month starts again at the plain allowance.
+- The base is the existing Daily allowance, not the monthly limit, because that allowance already skips payments marked "exclude from allowance" (rent, big bills).
+- It is computed from payments each time, nothing extra is stored, so editing or back-dating a payment fixes the numbers. A large overspend can take today's allowance to zero; Home says so.
+- The in-app Add sheet now has the same split and spread rows as quick add.

@@ -12,6 +12,7 @@ import com.tide.domain.model.Txn
 import com.tide.domain.model.TxnStatus
 import com.tide.domain.model.UnreadableMessage
 import com.tide.domain.money.BudgetCalculator
+import com.tide.domain.money.CarryForward
 import com.tide.domain.money.DayStats
 import com.tide.domain.money.PaceCalculator
 import com.tide.domain.repo.HabitRepository
@@ -39,7 +40,13 @@ data class HomeUiState(
     val empty: Boolean = false,
     val now: Long = System.currentTimeMillis(),
     val day: DayStats? = null,
+    /** Today's allowance. With carry-forward on, it already includes what earlier days left or took. */
     val dayBudgetPaise: Long = 0,
+    /** The plain daily allowance from Settings, before any carry-over. The week chart is drawn against it. */
+    val baseBudgetPaise: Long = 0,
+    val carryOn: Boolean = false,
+    /** Left over (positive) or overspent (negative) on earlier days this month. */
+    val carryPaise: Long = 0,
     val spentTodayPaise: Long = 0,
     val bars: List<DayBar> = emptyList(),
     val monthLeftPaise: Long = 0,
@@ -114,7 +121,14 @@ class HomeViewModel @Inject constructor(
         }
 
         val spentToday = spentOn(today)
-        val day = PaceCalculator.day(spentToday, s.dayBudgetPaise, now, s.wakeStartHour, s.wakeEndHour)
+        // Carry-forward: finished days this month (from the day it was switched on) move their leftover to today.
+        val carryFrom = maxOf(Periods.toDate(Periods.startOfMonth(now)), Periods.toDate(s.carryStartMillis))
+        val closedDays = generateSequence(carryFrom) { it.plusDays(1) }.takeWhile { it.isBefore(today) }.toList()
+        val carry = if (s.carryForwardEnabled && s.carryStartMillis > 0) {
+            CarryForward.carry(s.dayBudgetPaise, closedDays.map { spentOn(it) })
+        } else 0L
+        val allowance = CarryForward.todayAllowance(s.dayBudgetPaise, carry).coerceAtLeast(0L)
+        val day = PaceCalculator.day(spentToday, allowance, now, s.wakeStartHour, s.wakeEndHour)
 
         val budget = s.dayBudgetPaise.coerceAtLeast(1)
         val bars = (6 downTo 1).map { i ->
@@ -136,7 +150,10 @@ class HomeViewModel @Inject constructor(
             empty = data.txns.isEmpty(),
             now = now,
             day = day,
-            dayBudgetPaise = s.dayBudgetPaise,
+            dayBudgetPaise = allowance,
+            baseBudgetPaise = s.dayBudgetPaise,
+            carryOn = s.carryForwardEnabled && s.carryStartMillis > 0,
+            carryPaise = carry,
             spentTodayPaise = spentToday,
             bars = bars,
             monthLeftPaise = month.leftPaise,

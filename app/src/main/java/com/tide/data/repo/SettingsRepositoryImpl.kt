@@ -39,6 +39,8 @@ class SettingsRepositoryImpl @Inject constructor(
         val shake = booleanPreferencesKey("shakeEnabled")
         val shakeLevel = intPreferencesKey("shakeSensitivity")
         val trackFrom = longPreferencesKey("trackFromMillis")
+        val carry = booleanPreferencesKey("carryForwardEnabled")
+        val carryStart = longPreferencesKey("carryStartMillis")
         val backTap = booleanPreferencesKey("backTapEnabled")
         val backTapLevel = intPreferencesKey("backTapSensitivity")
         val loginDone = booleanPreferencesKey("loginDone")
@@ -77,6 +79,8 @@ class SettingsRepositoryImpl @Inject constructor(
             prefs[K.shake] = next.shakeEnabled
             prefs[K.shakeLevel] = next.shakeSensitivity.coerceIn(0, 2)
             prefs[K.trackFrom] = next.trackFromMillis
+            prefs[K.carry] = next.carryForwardEnabled
+            prefs[K.carryStart] = next.carryStartMillis
             prefs[K.backTap] = next.backTapEnabled
             prefs[K.backTapLevel] = next.backTapSensitivity.coerceIn(0, 2)
             prefs[K.loginDone] = next.loginDone
@@ -117,6 +121,8 @@ class SettingsRepositoryImpl @Inject constructor(
             shakeEnabled = this[K.shake] ?: d.shakeEnabled,
             shakeSensitivity = this[K.shakeLevel] ?: d.shakeSensitivity,
             trackFromMillis = this[K.trackFrom] ?: d.trackFromMillis,
+            carryForwardEnabled = this[K.carry] ?: d.carryForwardEnabled,
+            carryStartMillis = this[K.carryStart] ?: d.carryStartMillis,
             backTapEnabled = this[K.backTap] ?: d.backTapEnabled,
             backTapSensitivity = this[K.backTapLevel] ?: d.backTapSensitivity,
             loginDone = this[K.loginDone] ?: d.loginDone,

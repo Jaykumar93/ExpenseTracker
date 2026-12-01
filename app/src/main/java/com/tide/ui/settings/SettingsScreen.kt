@@ -273,6 +273,21 @@ fun SettingsScreen(
             TideGroup {
                 LinkRow("target", "Daily allowance", Money.format(settings.dayBudgetPaise)) { editingBudget = BudgetKind.DAY }
                 HairlineDivider()
+                SwitchRow(
+                    title = "Carry over to the next day",
+                    subtitle = "Money you did not spend today is added to tomorrow. Overspending is taken off it.",
+                    checked = settings.carryForwardEnabled,
+                    onChange = { on ->
+                        vm.update { s ->
+                            s.copy(
+                                carryForwardEnabled = on,
+                                // Days before it was switched on never count as saved money.
+                                carryStartMillis = if (on) com.tide.ui.home.Periods.startOfDay(System.currentTimeMillis()) else s.carryStartMillis,
+                            )
+                        }
+                    },
+                )
+                HairlineDivider()
                 LinkRow("wallet", "Monthly limit", Money.format(settings.monthBudgetPaise)) { editingBudget = BudgetKind.MONTH }
             }
 
