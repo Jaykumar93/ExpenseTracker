@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
-data class DayBar(val label: String, val fraction: Float, val today: Boolean, val spentPaise: Long)
+data class DayBar(val label: String, val fraction: Float, val today: Boolean, val spentPaise: Long, val full: String = "")
 
 data class HomeUiState(
     val loading: Boolean = true,
@@ -134,8 +134,8 @@ class HomeViewModel @Inject constructor(
         val bars = (6 downTo 1).map { i ->
             val d = today.minusDays(i.toLong())
             val spent = spentOn(d)
-            DayBar(Periods.narrowDay(d), (spent.toFloat() / budget).coerceIn(0f, 1f), false, spent)
-        } + DayBar("Today", (spentToday.toFloat() / budget).coerceIn(0f, 1f), true, spentToday)
+            DayBar(Periods.narrowDay(d), (spent.toFloat() / budget).coerceIn(0f, 1f), false, spent, fullDay(d))
+        } + DayBar("Today", (spentToday.toFloat() / budget).coerceIn(0f, 1f), true, spentToday, "Today")
 
         val monthStart = Periods.startOfMonth(now)
         val monthEnd = Periods.startOf(Periods.toDate(now).withDayOfMonth(1).plusMonths(1))
@@ -168,6 +168,9 @@ class HomeViewModel @Inject constructor(
             userName = if (s.sessionActive) com.tide.domain.model.ProfileRules.firstName(s.accountName) else "",
         )
     }
+
+    private fun fullDay(d: LocalDate): String =
+        "${d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())} ${d.dayOfMonth} ${d.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())}"
 
     private fun habitLine(habits: List<Habit>): String? {
         val h = habits.filter { it.active }.maxByOrNull { it.confidence } ?: return null

@@ -1,5 +1,19 @@
 package com.tide.ui.insights
 
+import androidx.compose.runtime.LaunchedEffect
+import com.tide.ui.design.TideMotion
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -103,19 +117,28 @@ private fun CategoryCard(state: InsightsUiState) {
     val c = Tide.colors
     val summary = if (state.slices.isEmpty()) "No spending in this period yet."
     else "Spending by category. " + state.slices.take(5).joinToString(". ") { "${it.label} ${it.percent} percent" }
+    var selected by remember { mutableStateOf<Int?>(null) }
     TideCard {
         if (state.slices.isEmpty()) {
             Text("Nothing spent yet", style = TideText.title16, color = c.ink)
             Text("Payments will show up here as they come in.", style = TideText.bodyText, color = c.ink2)
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Donut(state.slices, state.totalPaise, summary)
+                Donut(state.slices, state.totalPaise, summary, selected) { selected = if (selected == it) null else it }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    state.slices.take(5).forEach { s ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    state.slices.take(5).forEachIndexed { i, s ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 32.dp).clip(RoundedCornerShape(8.dp))
+                                .semantics(mergeDescendants = true) { role = Role.Button; contentDescription = "${s.label}, ${Money.format(s.paise)}, ${s.percent} percent" }
+                                .clickable { selected = if (selected == i) null else i },
+                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(c.category(s.category)))
-                            Text(s.label, style = TideText.meta, color = c.ink2, modifier = Modifier.weight(1f))
-                            Text("${s.percent}%", style = TideText.meta.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = c.ink)
+                            Text(s.label, style = TideText.meta, color = if (selected == i) c.ink else c.ink2, modifier = Modifier.weight(1f))
+                            Text(
+                                if (selected == i) Money.format(s.paise) else "${s.percent}%",
+                                style = TideText.meta.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = c.ink,
+                            )
                         }
                     }
                 }
@@ -125,32 +148,66 @@ private fun CategoryCard(state: InsightsUiState) {
 }
 
 @Composable
-private fun Donut(slices: List<Slice>, total: Long, description: String) {
+private fun Donut(slices: List<Slice>, total: Long, description: String, selected: Int?, onPick: (Int) -> Unit) {
     val c = Tide.colors
-    Box(Modifier.size(136.dp).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
+    val chosen = selected?.let { slices.getOrNull(it) }
+    val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(slices) {
+        reveal.snapTo(0f)
+        reveal.animateTo(1f, androidx.compose.animation.core.tween(TideMotion.Slow + 200, easing = TideMotion.Out))
+    }
+    Box(
+        Modifier.size(136.dp).semantics { contentDescription = description }
+            .pointerInput(slices) {
+                detectTapGestures { tap ->
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    val dx = tap.x - cx
+                    val dy = tap.y - cy
+                    val dist = kotlin.math.sqrt(dx * dx + dy * dy)
+                    val outer = size.width / 2f
+                    if (dist < outer * 0.45f || dist > outer * 1.05f) return@detectTapGestures
+                    // Angle measured clockwise from the top, the way the slices are drawn.
+                    var deg = Math.toDegrees(kotlin.math.atan2(dy, dx).toDouble()).toFloat() + 90f
+                    if (deg < 0f) deg += 360f
+                    val sum = slices.sumOf { it.paise }.toFloat().coerceAtLeast(1f)
+                    var from = 0f
+                    slices.forEachIndexed { i, s ->
+                        val sweep = s.paise / sum * 360f
+                        if (deg >= from && deg < from + sweep) { onPick(i); return@detectTapGestures }
+                        from += sweep
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
         Canvas(Modifier.fillMaxSize()) {
             val stroke = 16.dp.toPx()
-            val inset = stroke / 2f
-            val arc = Size(size.width - stroke, size.height - stroke)
+            val inset = stroke / 2f + 3.dp.toPx()
+            val arc = Size(size.width - 2 * inset, size.height - 2 * inset)
             drawArc(
                 color = c.accentSoft, startAngle = 0f, sweepAngle = 360f, useCenter = false,
                 topLeft = Offset(inset, inset), size = arc, style = Stroke(stroke),
             )
             val sum = slices.sumOf { it.paise }.toFloat().coerceAtLeast(1f)
             var angle = -90f
-            slices.forEach { s ->
-                val sweep = s.paise / sum * 360f
+            slices.forEachIndexed { i, s ->
+                val full = s.paise / sum * 360f
+                val sweep = full * reveal.value
                 val gap = if (slices.size > 1) 2f else 0f
+                val dim = selected != null && selected != i
                 drawArc(
-                    color = c.category(s.category), startAngle = angle, sweepAngle = (sweep - gap).coerceAtLeast(1f),
-                    useCenter = false, topLeft = Offset(inset, inset), size = arc, style = Stroke(stroke),
+                    color = c.category(s.category).copy(alpha = if (dim) 0.35f else 1f),
+                    startAngle = angle, sweepAngle = (sweep - gap * reveal.value).coerceAtLeast(if (reveal.value > 0.01f) 1f else 0f),
+                    useCenter = false, topLeft = Offset(inset, inset), size = arc,
+                    style = Stroke(if (selected == i) stroke + 5.dp.toPx() else stroke),
                 )
                 angle += sweep
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(Money.format(total), style = TideText.money24.copy(fontSize = 20.sp), color = c.ink)
-            Text("spent", style = TideText.meta, color = c.ink3)
+            Text(Money.format(chosen?.paise ?: total), style = TideText.money24.copy(fontSize = 20.sp), color = c.ink, maxLines = 1)
+            Text(chosen?.label ?: "spent", style = TideText.meta, color = c.ink3, maxLines = 1)
         }
     }
 }
@@ -166,14 +223,15 @@ private fun RhythmCard(state: InsightsUiState) {
         2 -> lerp(c.paper2, c.accent, 0.58f)
         else -> c.accent
     }
+    var cell by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val fullDays = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
     TideCard {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Spending rhythm", style = TideText.section, color = c.ink)
             Text("Day and time", style = TideText.meta, color = c.ink3)
         }
         Column(
-            Modifier.fillMaxWidth().semantics { contentDescription = "Heatmap of spending by day and time of day. ${state.takeaway}" }
-                .clearAndSetSemantics { contentDescription = "Heatmap of spending by day and time of day. ${state.takeaway}" },
+            Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -186,9 +244,13 @@ private fun RhythmCard(state: InsightsUiState) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(part, style = TideText.meta, color = c.ink3, modifier = Modifier.width(64.dp))
                     for (di in 0..6) {
+                        val isPicked = cell == (pi to di)
                         Box(
-                            Modifier.weight(1f).height(30.dp).clip(RoundedCornerShape(8.dp))
-                                .background(levelColor(state.heat[pi][di])),
+                            Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(8.dp))
+                                .background(levelColor(state.heat[pi][di]))
+                                .then(if (isPicked) Modifier.border(2.dp, c.ink, RoundedCornerShape(8.dp)) else Modifier)
+                                .semantics { role = Role.Button; contentDescription = "${fullDays[di]} ${parts[pi].lowercase()}, ${Money.format(state.heatPaise[pi][di])}" }
+                                .clickable { cell = if (isPicked) null else pi to di },
                         )
                     }
                 }
@@ -199,6 +261,13 @@ private fun RhythmCard(state: InsightsUiState) {
             for (l in 0..3) Box(Modifier.size(width = 22.dp, height = 14.dp).clip(RoundedCornerShape(5.dp)).background(levelColor(l)))
             Text("Busier", style = TideText.meta, color = c.ink3)
         }
+        val picked = cell
+        Text(
+            if (picked != null) "${fullDays[picked.second]} ${parts[picked.first].lowercase()}: ${Money.format(state.heatPaise[picked.first][picked.second])}"
+            else "Tap a square to see the amount",
+            style = TideText.meta, color = if (picked != null) c.ink else c.ink3,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
         Text(state.takeaway, style = TideText.bodyText, color = c.ink2)
     }
 }

@@ -1,5 +1,6 @@
 package com.tide.ui.add
 
+import com.tide.ui.design.pressScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -217,10 +218,11 @@ fun AddExpenseSheet(initialCategory: String? = null, onDismiss: () -> Unit) {
 @Composable
 private fun PadKey(key: String, modifier: Modifier, onPress: () -> Unit) {
     val c = Tide.colors
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
-        modifier.heightIn(min = 52.dp).clip(TileShape).background(c.paper)
+        modifier.pressScale(source, 0.94f).heightIn(min = 52.dp).clip(TileShape).background(c.paper)
             .semantics { role = Role.Button; contentDescription = if (key == "del") "Delete" else key }
-            .clickable(onClick = onPress),
+            .clickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, onClick = onPress),
         contentAlignment = Alignment.Center,
     ) {
         if (key == "del") TideIcon("back", tint = c.ink)

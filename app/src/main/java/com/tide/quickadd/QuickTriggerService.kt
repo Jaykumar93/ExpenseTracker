@@ -147,14 +147,18 @@ class QuickTriggerService : Service() {
             return
         }
         val accel = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
-        val detector = BackTapDetector {
+        val gyroSensor = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+        val detector = BackTapDetector(hasGyroscope = gyroSensor != null) {
             val power = getSystemService(Context.POWER_SERVICE) as PowerManager
             val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
             if (power.isInteractive && !keyguard.isKeyguardLocked) QuickAdd.showOverlay(applicationContext)
         }.also { it.sensitivity = sensitivity }
         // The fastest rate needs a permission some phones enforce. Fall back to a slower rate rather than crash.
-        val registered = runCatching { sensors.registerListener(detector, accel, SensorManager.SENSOR_DELAY_FASTEST) }.getOrDefault(false) ||
-            runCatching { sensors.registerListener(detector, accel, SensorManager.SENSOR_DELAY_GAME) }.getOrDefault(false)
+        fun register(sensor: Sensor): Boolean =
+            runCatching { sensors.registerListener(detector, sensor, SensorManager.SENSOR_DELAY_FASTEST) }.getOrDefault(false) ||
+                runCatching { sensors.registerListener(detector, sensor, SensorManager.SENSOR_DELAY_GAME) }.getOrDefault(false)
+        val registered = register(accel)
+        if (registered && gyroSensor != null) register(gyroSensor)
         if (registered) backTap = detector
     }
 

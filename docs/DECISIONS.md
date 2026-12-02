@@ -197,3 +197,10 @@ Date 2026-12-01. Off by default (Settings, Budget).
 - The base is the existing Daily allowance, not the monthly limit, because that allowance already skips payments marked "exclude from allowance" (rent, big bills).
 - It is computed from payments each time, nothing extra is stored, so editing or back-dating a payment fixes the numbers. A large overspend can take today's allowance to zero; Home says so.
 - The in-app Add sheet now has the same split and spread rows as quick add.
+
+## D-33 Motion rules, quick-add behaviour and back-tap limits (0.3.1)
+Date 2026-12-02.
+- **Motion.** One file (`ui/design/Motion.kt`) holds the rules: 140 ms for presses, 260 ms for cards and screens, about 600 ms for charts, an ease-out curve for things arriving and ease-in for leaving, and a spring for the quick-add card. Everything becomes near instant when the system animation scale is off. A spring must never drive padding or sizes (it overshoots below zero and crashes); the switch thumb uses an offset for that reason.
+- **Quick add stays open.** The quick-add and capture cards have no timer. Only the small auto-saved pill (with Undo) hides itself. A tap outside closes the quick-add card only while nothing is typed; Back first puts the keyboard away, then closes. While the note field has the keyboard the card shows only the amount, the note and the buttons.
+- **Back tap.** Measured on a Motorola Edge 50 Neo held in one hand: bottom taps turn the phone the opposite way (about -1 to -1.9 rad/s) and are rejected, but top and centre cannot be told apart, so both are accepted. A first tap is ignored while the phone is being carried (large rotation just before it). The three strength levels are 4.5, 6.0 and 8.5 m/s2 of jolt.
+- **Charts.** The weekly bars, the category donut and the spending rhythm squares show their amount when tapped.

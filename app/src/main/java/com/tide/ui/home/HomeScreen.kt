@@ -1,5 +1,10 @@
 package com.tide.ui.home
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import com.tide.ui.design.TideMotion
+import com.tide.ui.design.animateMoneyAsState
+import com.tide.ui.design.enterOnce
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +35,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -129,11 +137,11 @@ fun HomeScreen(
         }
 
         item {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().enterOnce(0), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TideGauge(
                     level = day.level,
                     paceLevel = day.paceLevel,
-                    amountText = Money.format(day.leftPaise),
+                    amountText = Money.format(animateMoneyAsState(day.leftPaise)),
                     caption = "left to spend today",
                     description = "${Money.format(day.leftPaise)} left of ${Money.format(state.dayBudgetPaise)} today. ${day.paceText}.",
                 )
@@ -174,7 +182,7 @@ fun HomeScreen(
             return@LazyColumn
         }
 
-        item { WeekCard(state) }
+        item { Box(Modifier.enterOnce(1)) { WeekCard(state) } }
 
         if (state.tagCount > 0) {
             item {
@@ -308,19 +316,44 @@ private fun WeekCard(state: HomeUiState) {
             Text("Last 7 days", style = TideText.section, color = c.ink)
             Text("Daily limit ${Money.format(state.baseBudgetPaise)}", style = TideText.meta, color = c.ink3)
         }
+        var picked by remember { mutableStateOf<Int?>(null) }
+        var barsIn by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { barsIn = true }
+        val pickedBar = picked?.let { state.bars.getOrNull(it) }
+        Text(
+            if (pickedBar != null) "${pickedBar.full}: ${Money.format(pickedBar.spentPaise)} of ${Money.format(state.baseBudgetPaise)}"
+            else "Tap a bar to see what you spent that day",
+            style = TideText.meta, color = if (pickedBar != null) c.ink else c.ink3,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
         Row(
             Modifier.fillMaxWidth().height(84.dp).semantics { contentDescription = summary },
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            state.bars.forEach { b ->
-                Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            state.bars.forEachIndexed { i, b ->
+                val chosen = picked == i
+                Column(
+                    Modifier.weight(1f).fillMaxHeight()
+                        .clip(RoundedCornerShape(8.dp))
+                        .semantics(mergeDescendants = true) {
+                            role = Role.Button
+                            contentDescription = "${b.full}, ${Money.format(b.spentPaise)} spent"
+                        }
+                        .clickable { picked = if (chosen) null else i },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    val grown by animateFloatAsState(
+                        if (barsIn) b.fraction else 0f,
+                        tween(TideMotion.Slow, delayMillis = i * 45, easing = TideMotion.Out), label = "bar",
+                    )
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                         Box(
-                            Modifier.fillMaxWidth().fillMaxHeight(b.fraction.coerceAtLeast(0.05f)).clip(RoundedCornerShape(8.dp))
-                                .bg(if (b.today) c.accent else c.accentSoft),
+                            Modifier.fillMaxWidth().fillMaxHeight(grown.coerceAtLeast(0.05f)).clip(RoundedCornerShape(8.dp))
+                                .bg(if (chosen || (b.today && picked == null)) c.accent else c.accentSoft),
                         )
                     }
-                    Text(b.label, style = TideText.meta, color = if (b.today) c.ink else c.ink3)
+                    Text(b.label, style = TideText.meta, color = if (chosen || b.today) c.ink else c.ink3)
                 }
             }
         }

@@ -34,6 +34,8 @@ data class InsightsUiState(
     val slices: List<Slice> = emptyList(),
     /** heat[part][weekday]: part 0 morning, 1 midday, 2 evening; weekday 0 Monday to 6 Sunday. Levels 0..3. */
     val heat: List<List<Int>> = List(3) { List(7) { 0 } },
+    /** The amount (paise) behind each heatmap cell, same layout as [heat]. */
+    val heatPaise: List<List<Long>> = List(3) { List(7) { 0L } },
     val takeaway: String = "",
     val deltaPaise: Long = 0,
     val hasPrevious: Boolean = false,
@@ -105,7 +107,7 @@ class InsightsViewModel @Inject constructor(
             Slice(cat, cat ?: "Untagged", paise, Math.round(paise * 100f / sliceTotal))
         }
 
-        val (heat, takeaway) = heatmap(cur, start, today)
+        val (heat, takeaway, heatPaise) = heatmap(cur, start, today)
 
         val prevTotal = prev.sumOf { it.myPaise }
         val foodNow = cur.filter { it.status == TxnStatus.OK && it.category == "Food" }.sumOf { it.myPaise }
@@ -123,6 +125,7 @@ class InsightsViewModel @Inject constructor(
             totalPaise = total,
             slices = slices,
             heat = heat,
+            heatPaise = heatPaise,
             takeaway = takeaway,
             deltaPaise = total - prevTotal,
             hasPrevious = prev.isNotEmpty(),
@@ -136,7 +139,7 @@ class InsightsViewModel @Inject constructor(
     }
 
     /** Buckets debit payments by weekday and part of day, and writes a one-line takeaway. */
-    private fun heatmap(cur: List<Txn>, start: LocalDate, today: LocalDate): Pair<List<List<Int>>, String> {
+    private fun heatmap(cur: List<Txn>, start: LocalDate, today: LocalDate): Triple<List<List<Int>>, String, List<List<Long>>> {
         val sums = Array(3) { LongArray(7) }
         cur.forEach { t ->
             val z = Instant.ofEpochMilli(t.occurredAt).atZone(Periods.zone())
@@ -160,7 +163,8 @@ class InsightsViewModel @Inject constructor(
                 }
             }
         }
-        if (max <= 0L) return levels to "Not enough payments yet to see a rhythm."
+        val amounts = List(3) { part -> List(7) { day -> sums[part][day] } }
+        if (max <= 0L) return Triple(levels, "Not enough payments yet to see a rhythm.", amounts)
 
         var bestPart = 0
         var bestDay = 0
@@ -176,6 +180,6 @@ class InsightsViewModel @Inject constructor(
         val dayName = DayOfWeek.of(bestDay + 1).getDisplayName(TextStyle.FULL, Locale.getDefault())
         val partName = listOf("mornings", "middays", "evenings")[bestPart]
         val rounded = ((avg / 100 + 5) / 10) * 10 * 100
-        return levels to "$dayName $partName are your busiest time, about ${Money.format(rounded)} on average."
+        return Triple(levels, "$dayName $partName are your busiest time, about ${Money.format(rounded)} on average.", amounts)
     }
 }

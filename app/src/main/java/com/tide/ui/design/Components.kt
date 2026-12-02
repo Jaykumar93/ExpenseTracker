@@ -1,5 +1,14 @@
 package com.tide.ui.design
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -63,9 +73,12 @@ fun TideCard(
     val c = Tide.colors
     val bg = when (tone) { CardTone.Plain -> c.card; CardTone.Soft -> c.accentSoft; CardTone.Warn -> c.warnSoft }
     val border = if (tone == CardTone.Plain) BorderStroke(1.dp, c.line) else null
-    var m = modifier.fillMaxWidth().clip(CardShape).background(bg)
+    val source = remember { MutableInteractionSource() }
+    var m = modifier.fillMaxWidth()
+    if (onClick != null) m = m.pressScale(source, 0.985f)
+    m = m.clip(CardShape).background(bg)
     if (border != null) m = m.border(border, CardShape)
-    if (onClick != null) m = m.clickable(role = Role.Button, onClick = onClick)
+    if (onClick != null) m = m.clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
     Column(m.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
 }
 
@@ -81,9 +94,10 @@ fun CtaButton(
     val c = Tide.colors
     val bg = if (warn) c.warn else c.accent
     val fg = if (warn) c.warnSoft else c.onAccent
+    val source = remember { MutableInteractionSource() }
     Row(
-        modifier.heightIn(min = height).clip(Pill).background(bg)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 20.dp),
+        modifier.pressScale(source).heightIn(min = height).clip(Pill).background(bg)
+            .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Button, onClick = onClick).padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -103,10 +117,11 @@ fun GhostButton(
 ) {
     val c = Tide.colors
     val fg = if (warn) c.warn else c.ink
+    val source = remember { MutableInteractionSource() }
     Row(
-        modifier.heightIn(min = height).clip(Pill).background(c.card)
+        modifier.pressScale(source).heightIn(min = height).clip(Pill).background(c.card)
             .border(1.dp, if (warn) c.warn else c.line, Pill)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 20.dp),
+            .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Button, onClick = onClick).padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -118,13 +133,14 @@ fun GhostButton(
 @Composable
 fun TideChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, icon: String? = null) {
     val c = Tide.colors
-    val bg = if (selected) c.ink else c.paper
-    val fg = if (selected) c.paper else c.ink
+    val bg by animateColorAsState(if (selected) c.ink else c.paper, tween(TideMotion.Micro), label = "chipBg")
+    val fg by animateColorAsState(if (selected) c.paper else c.ink, tween(TideMotion.Micro), label = "chipFg")
+    val source = remember { MutableInteractionSource() }
     Row(
-        modifier.heightIn(min = 48.dp).clip(Pill).background(bg)
+        modifier.pressScale(source).heightIn(min = 48.dp).clip(Pill).background(bg)
             .then(if (selected) Modifier else Modifier.border(1.dp, c.line, Pill))
             .semantics { role = Role.RadioButton; this.selected = selected }
-            .clickable(onClick = onClick).padding(horizontal = 16.dp),
+            .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -141,9 +157,10 @@ fun Segmented(options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit
     ) {
         options.forEachIndexed { i, label ->
             val sel = i == selectedIndex
+            val pillColor by animateColorAsState(if (sel) c.card else Color.Transparent, tween(TideMotion.Standard, easing = TideMotion.Out), label = "segBg")
             Box(
                 Modifier.weight(1f).heightIn(min = 44.dp).clip(Pill)
-                    .background(if (sel) c.card else Color.Transparent)
+                    .background(pillColor)
                     .semantics { role = Role.RadioButton; selected = sel }
                     .clickable { onSelect(i) },
                 contentAlignment = Alignment.Center,
@@ -187,14 +204,18 @@ fun SwitchRow(
 @Composable
 fun SwitchVisual(checked: Boolean) {
     val c = Tide.colors
+    val track by animateColorAsState(if (checked) c.accent else c.paper2, tween(TideMotion.Standard), label = "switchTrack")
+    val thumb by animateColorAsState(if (checked) c.onAccent else c.ink3, tween(TideMotion.Standard), label = "switchThumb")
+    val shift by animateDpAsState(if (checked) 20.dp else 0.dp, spring(dampingRatio = 0.7f, stiffness = 500f), label = "switchShift")
     Box(
         Modifier.width(52.dp).height(32.dp).clip(Pill)
-            .background(if (checked) c.accent else c.paper2)
+            .background(track)
             .border(1.dp, if (checked) Color.Transparent else c.line, Pill),
     ) {
         Box(
-            Modifier.padding(3.dp).padding(start = if (checked) 20.dp else 0.dp).size(24.dp)
-                .clip(CircleShape).background(if (checked) c.onAccent else c.ink3),
+            // offset, not padding: the spring overshoots its end point, and padding cannot be negative.
+            Modifier.padding(3.dp).offset(x = shift).size(24.dp)
+                .clip(CircleShape).background(thumb),
         )
     }
 }
@@ -244,9 +265,10 @@ fun StatusChip(text: String, over: Boolean) {
 fun TideTrack(progress: Float, modifier: Modifier = Modifier, over: Boolean = false, paceMarker: Float? = null) {
     val c = Tide.colors
     val fill = if (over) c.warn else c.accent
+    val shown by animateFloatAsState(progress.coerceIn(0f, 1f), tween(TideMotion.Slow, easing = TideMotion.Out), label = "track")
     Box(modifier.fillMaxWidth().height(8.dp)) {
         Box(Modifier.matchParentSize().clip(Pill).background(c.accentSoft))
-        Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(8.dp).clip(Pill).background(fill))
+        Box(Modifier.fillMaxWidth(shown).height(8.dp).clip(Pill).background(fill))
         if (paceMarker != null) {
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.matchParentSize()) {
                 Box(
@@ -274,10 +296,11 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? 
 @Composable
 fun IconCircleButton(icon: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, badge: Boolean = false) {
     val c = Tide.colors
+    val source = remember { MutableInteractionSource() }
     Box(
-        modifier.size(48.dp).clip(CircleShape).background(c.card).border(1.dp, c.line, CircleShape)
+        modifier.pressScale(source).size(48.dp).clip(CircleShape).background(c.card).border(1.dp, c.line, CircleShape)
             .semantics { contentDescription = label; role = Role.Button }
-            .clickable(onClick = onClick),
+            .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         TideIcon(icon, tint = c.ink)

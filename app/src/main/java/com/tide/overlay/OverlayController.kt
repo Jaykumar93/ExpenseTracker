@@ -1,5 +1,6 @@
 package com.tide.overlay
 
+import com.tide.ui.design.cardTransition
 import com.tide.domain.model.SpreadChoice
 import android.content.Context
 import android.graphics.PixelFormat
@@ -41,9 +42,8 @@ import com.tide.ui.design.TideTheme
  * added (permission revoked, window manager refused), so the caller can fall back to a notification.
  */
 object OverlayController {
-    private const val CARD_TIMEOUT_MS = 20_000L
+    // Cards stay until you close them. Only the small auto-saved pill (which has an Undo) hides itself.
     private const val PILL_TIMEOUT_MS = 6_000L
-    private const val QUICK_ADD_TIMEOUT_MS = 90_000L
 
     private val handler = Handler(Looper.getMainLooper())
     private var appContext: Context? = null
@@ -52,9 +52,16 @@ object OverlayController {
     private var timeout: Runnable? = null
     private var params: WindowManager.LayoutParams? = null
 
+    /** A tap outside closes the quick-add card only while nothing is typed, so a stray tap never throws away an entry. */
+    @Volatile private var outsideCloseAllowed = true
+
+    /** True while the card plays its close animation, just before the window is removed. */
+    private val closing = androidx.compose.runtime.mutableStateOf(false)
+    private var closeJob: Runnable? = null
+
     /** Capture card at the bottom. Takes focus so the note field can use the keyboard. */
     fun showCard(context: Context, event: CaptureEvent, onSave: (String, String, Int, SpreadChoice) -> Unit, onLater: () -> Unit): Boolean =
-        show(context, atBottom = true, focusable = true, timeoutMs = CARD_TIMEOUT_MS) { close ->
+        show(context, atBottom = true, focusable = true, timeoutMs = null) { close ->
             CaptureCardContent(
                 event = event,
                 onSave = { category, note, people, spread -> onSave(category, note, people, spread); close() },
@@ -64,11 +71,12 @@ object OverlayController {
 
     /** Manual quick-add card at the bottom. No text field, so the window never needs focus or the keyboard. */
     fun showQuickAdd(context: Context, onSave: (Long, String, String, Int, SpreadChoice) -> Unit): Boolean =
-        show(context, atBottom = true, focusable = true, timeoutMs = QUICK_ADD_TIMEOUT_MS, dismissable = true) { close ->
+        show(context, atBottom = true, focusable = true, timeoutMs = null, dismissable = true) { close ->
             QuickAddCard(
                 onSave = { rupees, category, note, people, spread -> onSave(rupees, category, note, people, spread); close() },
                 onClose = close,
                 onNoteOpened = { makeFocusable() },
+                onDirty = { dirty -> outsideCloseAllowed = !dirty },
             )
         }
 
@@ -83,13 +91,26 @@ object OverlayController {
 
     /** Pill at the top for confident, auto-saved payments. Never takes focus. */
     fun showPill(context: Context, event: CaptureEvent, onUndo: () -> Unit): Boolean =
-        show(context, atBottom = false, focusable = false, timeoutMs = PILL_TIMEOUT_MS) { close ->
+        show(context, atBottom = false, focusable = false, timeoutMs = PILL_TIMEOUT_MS, animated = false) { close ->
             AutoSavedPill(event = event, onUndo = { onUndo(); close() })
         }
+
+    /** Closes with the exit animation, then removes the window. Safe to call twice. */
+    fun requestClose() {
+        if (view == null) return
+        if (closing.value) return
+        closing.value = true
+        val r = Runnable { dismiss() }
+        closeJob = r
+        handler.postDelayed(r, com.tide.ui.design.TideMotion.CloseMs.toLong() + 20L)
+    }
 
     fun dismiss() {
         timeout?.let { handler.removeCallbacks(it) }
         timeout = null
+        closeJob?.let { handler.removeCallbacks(it) }
+        closeJob = null
+        closing.value = false
         val v = view
         val ctx = appContext
         if (v != null && ctx != null) {
@@ -105,14 +126,17 @@ object OverlayController {
         context: Context,
         atBottom: Boolean,
         focusable: Boolean,
-        timeoutMs: Long,
+        timeoutMs: Long?,
         dismissable: Boolean = false,
+        animated: Boolean = true,
         content: @Composable (close: () -> Unit) -> Unit,
     ): Boolean {
         check(Looper.myLooper() == Looper.getMainLooper()) { "OverlayController must be used on the main thread" }
         val app = context.applicationContext
         appContext = app
         dismiss()
+        outsideCloseAllowed = true
+        closing.value = false
 
         val wm = app.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val newOwner = OverlayOwner()
@@ -122,7 +146,7 @@ object OverlayController {
         cv.setViewTreeSavedStateRegistryOwner(newOwner)
         // With [dismissable], the card sits inside a frame that closes it on Back or on a tap outside it.
         val root: View = if (dismissable) {
-            DismissFrame(app) { dismiss() }.also {
+            DismissFrame(app, canCloseOnOutsideTap = { outsideCloseAllowed }) { requestClose() }.also {
                 it.setViewTreeLifecycleOwner(newOwner)
                 it.setViewTreeViewModelStoreOwner(newOwner)
                 it.setViewTreeSavedStateRegistryOwner(newOwner)
@@ -133,7 +157,9 @@ object OverlayController {
         }
         cv.setContent {
             TideTheme {
-                Box(Modifier.fillMaxWidth().padding(12.dp)) { content { dismiss() } }
+                // Cards (not the small pill) rise in with a spring and drop away when closed.
+                val motion = if (animated) Modifier.cardTransition(closing.value) else Modifier
+                Box(Modifier.fillMaxWidth().padding(12.dp).then(motion)) { content { if (animated) requestClose() else dismiss() } }
             }
         }
 
@@ -157,9 +183,11 @@ object OverlayController {
             view = root
             owner = newOwner
             params = lp
-            val r = Runnable { dismiss() }
-            timeout = r
-            handler.postDelayed(r, timeoutMs)
+            if (timeoutMs != null) {
+                val r = Runnable { dismiss() }
+                timeout = r
+                handler.postDelayed(r, timeoutMs)
+            }
             true
         } catch (e: Exception) {
             // BadTokenException, SecurityException or similar: the caller shows a notification instead.
@@ -198,10 +226,26 @@ internal class OverlayOwner : LifecycleOwner, ViewModelStoreOwner, SavedStateReg
  * Root of a dismissable overlay. Back closes it, and so does a tap outside it (delivered as ACTION_OUTSIDE
  * because the window watches outside touches). Taps outside still reach the app underneath.
  */
-internal class DismissFrame(context: Context, private val onDismiss: () -> Unit) : FrameLayout(context) {
+internal class DismissFrame(
+    context: Context,
+    private val canCloseOnOutsideTap: () -> Boolean,
+    private val onDismiss: () -> Unit,
+) : FrameLayout(context) {
+    private fun keyboardShown(): Boolean =
+        androidx.core.view.ViewCompat.getRootWindowInsets(this)?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-            if (event.action == KeyEvent.ACTION_UP) onDismiss()
+            if (event.action == KeyEvent.ACTION_UP) {
+                if (keyboardShown()) {
+                    // First Back only puts the keyboard away, so typing never closes the card by accident.
+                    clearFocus()
+                    (context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                        .hideSoftInputFromWindow(windowToken, 0)
+                } else {
+                    onDismiss()
+                }
+            }
             return true
         }
         return super.dispatchKeyEvent(event)
@@ -209,7 +253,8 @@ internal class DismissFrame(context: Context, private val onDismiss: () -> Unit)
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.action == MotionEvent.ACTION_OUTSIDE) {
-            onDismiss()
+            // Taps on the keyboard also count as "outside", so they are ignored while it is up.
+            if (canCloseOnOutsideTap() && !keyboardShown()) onDismiss()
             return true
         }
         return super.onTouchEvent(event)

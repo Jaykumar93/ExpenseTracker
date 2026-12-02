@@ -25,8 +25,8 @@ android {
         applicationId = "com.tide"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.3.1"
         // Web client ID from the Google Cloud console. Kept in local.properties, never committed.
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${localProps.getProperty("googleWebClientId", "")}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

@@ -1,5 +1,8 @@
 package com.tide.ui.nav
 
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import com.tide.ui.design.TideMotion
 import android.content.Intent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -80,7 +83,7 @@ private fun TideContent(settings: Settings, pendingIntent: Intent?, onIntentHand
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val reduce = rememberReduceMotion()
-    val fadeMs = if (reduce) 1 else 200
+    val fadeMs = if (reduce) 1 else TideMotion.Standard
 
     LaunchedEffect(pendingIntent, settings.onboardingDone) {
         val i = pendingIntent ?: return@LaunchedEffect
@@ -104,10 +107,10 @@ private fun TideContent(settings: Settings, pendingIntent: Intent?, onIntentHand
             navController = nav,
             startDestination = startRoute,
             modifier = Modifier.fillMaxSize(),
-            enterTransition = { fadeIn(tween(fadeMs)) },
-            exitTransition = { fadeOut(tween(fadeMs)) },
-            popEnterTransition = { fadeIn(tween(fadeMs)) },
-            popExitTransition = { fadeOut(tween(fadeMs)) },
+            enterTransition = { fadeIn(tween(fadeMs, easing = TideMotion.Out)) + slideInVertically(tween(fadeMs, easing = TideMotion.Out)) { if (reduce) 0 else 36 } },
+            exitTransition = { fadeOut(tween(if (reduce) 1 else 120, easing = TideMotion.In)) },
+            popEnterTransition = { fadeIn(tween(fadeMs, easing = TideMotion.Out)) },
+            popExitTransition = { fadeOut(tween(if (reduce) 1 else 140, easing = TideMotion.In)) + slideOutVertically(tween(fadeMs, easing = TideMotion.In)) { if (reduce) 0 else 36 } },
         ) {
             composable(Routes.HOME) {
                 HomeScreen(

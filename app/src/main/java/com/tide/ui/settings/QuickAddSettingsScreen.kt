@@ -106,7 +106,7 @@ fun QuickAddSettingsScreen(onBack: () -> Unit, onOpenGestures: () -> Unit) {
                 HairlineDivider()
                 SwitchRow(
                     title = "Double tap on the back",
-                    subtitle = "Experimental. Tap the back of the phone twice. A knock on a table can set it off too.",
+                    subtitle = "Experimental. Tap twice on the upper half or the centre of the back. Taps near the bottom edge and knocks while you walk are ignored.",
                     checked = settings.backTapEnabled,
                     onChange = { on ->
                         vm.update { s -> s.copy(backTapEnabled = on) }

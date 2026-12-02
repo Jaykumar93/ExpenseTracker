@@ -1,5 +1,13 @@
 package com.tide.ui.nav
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import com.tide.ui.design.TideMotion
+import com.tide.ui.design.pressScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,19 +63,21 @@ fun TideBottomNav(
     ) {
         ITEMS.forEach { item ->
             if (item.base == "add") {
+                val addSource = remember { MutableInteractionSource() }
                 Box(
-                    Modifier.size(56.dp).clip(CircleShape).background(c.accent)
+                    Modifier.pressScale(addSource, 0.92f).size(56.dp).clip(CircleShape).background(c.accent)
                         .semantics { contentDescription = "Add expense"; role = Role.Button }
-                        .clickable(onClick = onAdd),
+                        .clickable(interactionSource = addSource, indication = LocalIndication.current, onClick = onAdd),
                     contentAlignment = Alignment.Center,
                 ) { TideIcon("plus", tint = c.onAccent) }
             } else {
                 val selected = currentBase == item.base
-                val tint = if (selected) c.accent else c.ink3
+                val tint by animateColorAsState(if (selected) c.accent else c.ink3, tween(TideMotion.Standard), label = "navTint")
+                val tabSource = remember { MutableInteractionSource() }
                 Column(
-                    Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(28.dp))
+                    Modifier.weight(1f).pressScale(tabSource, 0.94f).height(56.dp).clip(RoundedCornerShape(28.dp))
                         .semantics { role = Role.Tab; this.selected = selected }
-                        .clickable { onSelect(item.base) }.padding(horizontal = 2.dp),
+                        .clickable(interactionSource = tabSource, indication = LocalIndication.current) { onSelect(item.base) }.padding(horizontal = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                 ) {

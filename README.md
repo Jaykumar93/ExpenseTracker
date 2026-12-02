@@ -8,7 +8,7 @@
 
 ### Download for Android
 
-**[Download Tide 0.3.0 (APK, 14 MB)](downloads/Tide-0.3.0.apk?raw=true)**
+**[Download Tide 0.3.1 (APK, 14 MB)](downloads/Tide-0.3.1.apk?raw=true)**
 
 For Android 8 or newer. Open this page on your phone, tap the link, and follow [Get Tide on your phone](#get-tide-on-your-phone). It is free and has no ads.
 
@@ -94,7 +94,7 @@ The bottom bar has **Home**, **Activity**, a **+** button (add an expense), **Bu
 ## Get Tide on your phone
 You need an **Android phone, version 8 or newer**. Tide is not on the Google Play Store. It comes as an **APK**, which is an installer file ending in `.apk`.
 
-1. **Get the APK.** [Download Tide 0.3.0](downloads/Tide-0.3.0.apk?raw=true) (14 MB), or ask the person who shared Tide with you for the file. If you want to check the file is untouched, its SHA-256 fingerprint is in [downloads/SHA256SUMS.txt](downloads/SHA256SUMS.txt). (If you build apps yourself, see [docs/DEVELOPING.md](docs/DEVELOPING.md).)
+1. **Get the APK.** [Download Tide 0.3.1](downloads/Tide-0.3.1.apk?raw=true) (14 MB), or ask the person who shared Tide with you for the file. If you want to check the file is untouched, its SHA-256 fingerprint is in [downloads/SHA256SUMS.txt](downloads/SHA256SUMS.txt). (If you build apps yourself, see [docs/DEVELOPING.md](docs/DEVELOPING.md).)
 2. **Open the file on your phone.** Android will say it can't install apps from this source. Tap **Settings** and allow installs from the app you used to open the file (your browser or Files app). Then go back and tap **Install**. If Play Protect warns you, choose **Install anyway**.
 3. **Open Tide.** You will see a welcome screen. You can create an account, sign in with Google, or tap **Continue without an account**.
 4. **First-run screens.** Tide asks for a few permissions. **Every one is optional**, and you can always type expenses by hand:
